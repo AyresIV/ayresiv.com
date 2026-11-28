@@ -95,6 +95,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .in{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;outline:none;transition:border-color .2s}
 textarea.in{height:88px;padding:12px 14px;resize:none}
 .in:focus{border-color:var(--acc)}
+input[type=date].in{-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:flex-start;min-width:0;max-width:100%;text-align:right}
+input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
 .in.ltr{text-align:right}
 .fld.err .in{border-color:var(--bad)}
 .msg{display:none;color:var(--bad);font-size:12.5px;margin-top:5px}

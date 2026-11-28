@@ -1,6 +1,6 @@
 // Keeps Group One working offline once it has been opened.
 // Network first (so updates show up), falling back to the saved copy.
-const CACHE = 'group-one-v2';
+const CACHE = 'group-one-v3';
 const FILES = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

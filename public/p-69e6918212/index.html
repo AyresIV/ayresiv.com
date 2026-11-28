@@ -44,7 +44,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .view{padding:calc(14px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
 /* header */
 .hd{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(140deg,#4f7bff,#1d3fd6);display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px;box-shadow:0 4px 12px rgba(47,91,255,.35);flex:none}
+.logo{width:44px;height:44px;border-radius:12px;display:block;box-shadow:0 4px 14px rgba(0,140,255,.3);flex:none}
 .hd .t{flex:1;min-width:0}
 .hd .t b{display:block;font-size:19px;font-weight:800;letter-spacing:-.01em}
 .hd .t small{color:var(--mute);font-size:13px}
@@ -150,7 +150,7 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .login{display:flex;flex-direction:column;justify-content:center;min-height:100dvh;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 .lhead{text-align:center;margin-bottom:28px}
-.logo.big{width:72px;height:72px;border-radius:20px;font-size:40px;margin:0 auto 14px}
+.logo.big{width:112px;height:112px;border-radius:26px;margin:0 auto 16px;box-shadow:0 10px 40px rgba(0,140,255,.35)}
 .lhead h1{font-size:26px;font-weight:800}.lhead p{color:var(--mute)}
 .lsub{color:var(--mute);margin-bottom:14px;text-align:center}.lsub b{color:var(--fg)}
 .in.code{font-size:24px;letter-spacing:.3em;text-align:center}
@@ -165,7 +165,7 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
 
 <!-- LOGIN -->
 <section class="view login" id="v-login" hidden>
-  <div class="lhead"><div class="logo big">1</div><h1>Group One</h1><p>החלפות נתבים</p></div>
+  <div class="lhead"><img class="logo big" src="icon-512.png" alt="Group One"><h1>Group One</h1><p>החלפות נתבים</p></div>
   <form id="lEmailBox" novalidate>
     <div class="fld"><label for="lEmail">האימייל שלך</label><input class="in ltr" id="lEmail" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="name@gmail.com"><div class="msg"></div></div>
     <button class="btn" type="submit">שליחת קוד כניסה</button>
@@ -191,7 +191,7 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
 <!-- LIST -->
 <section class="view" id="v-list" hidden>
   <div class="hd">
-    <div class="logo">1</div>
+    <img class="logo" src="icon-192.png" alt="">
     <div class="t"><b>Group One</b><small id="hello">החלפות נתבים</small></div>
     <button class="ib" data-nav="settings" type="button" aria-label="הגדרות"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>

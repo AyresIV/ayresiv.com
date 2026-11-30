@@ -254,7 +254,7 @@ button.row:active{background:var(--card2)}
   <form id="lEmailBox" novalidate>
     <div class="fld"><label for="lEmail">האימייל שלך</label><input class="in ltr" id="lEmail" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="name@gmail.com"><div class="msg"></div></div>
     <button class="btn" type="submit">שליחת קוד כניסה</button>
-    <p class="note">נשלח אליך קוד חד-פעמי למייל. אין צורך בסיסמה.</p>
+    <p class="note">נשלח לך קוד חד־פעמי במייל, אין צורך בסיסמה.</p>
   </form>
   <form id="lCodeBox" novalidate hidden>
     <p class="lsub">שלחנו קוד אל <b class="ltr" id="lSent"></b></p>
@@ -268,7 +268,7 @@ button.row:active{background:var(--card2)}
     <button class="btn" type="submit">המשך</button>
   </form>
   <div id="lDenied" hidden>
-    <p class="lsub">החשבון <b class="ltr" id="lWho"></b> עדיין לא מורשה להשתמש ב-Group One. פנו למנהל כדי שיוסיף אותו.</p>
+    <p class="lsub">החשבון <b class="ltr" id="lWho"></b> עדיין לא מורשה להשתמש ב-Group One. פנו למנהל/ת כדי לקבל גישה.</p>
     <button class="btn ghost" id="lOut" type="button">כניסה עם אימייל אחר</button>
   </div>
 </section>
@@ -390,7 +390,7 @@ function slotChips(el,get,set){
   el.innerHTML=`<select class="in" required aria-label="חלון זמן למשלוח"><option value="" disabled${get()?'':' selected'}>בחירת חלון זמן</option>${SLOTS.map(t=>`<option value="${t}"${get()===t?' selected':''}>⁦${t.replace('-',' – ')}⁩</option>`).join('')}</select><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
   const sel=el.querySelector('select');sel.onchange=()=>{set(sel.value);const f=el.closest('.fld');if(f)f.classList.remove('err');};}
 const REASONS=['תקלה בנתב','שדרוג','בקשת הלקוח','מעבר דירה'];
-const STATUS={pending:['ממתין לשיחה','acc'],noanswer:['לא ענה','warn'],done:['הותקן','ok']};
+const STATUS={pending:['ממתין לשיחה','acc'],noanswer:['אין מענה','warn'],done:['הותקן','ok']};
 
 /* ---------- dates (local, YYYY-MM-DD) ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -490,6 +490,7 @@ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='INITIAL_SESSION'||ev==='SIGNED
 /* ---------- list ---------- */
 let tab='due';
 function renderHello(){$('#hello').textContent=rep?'שלום '+rep+' · החלפות נתבים':'החלפות נתבים';}
+const lateTxt=n=>n===1?'באיחור של יום':n===2?'באיחור של יומיים':`באיחור של ${n} ימים`;
 const SHORT={'חנות בזק':'חנות','פלאפון':'פלאפון','משווק חיצוני':'משווק'};
 function twHtml(x){
   if(x.slot)return `<span class="tw"><b>${x.slot.replace('-','–')}</b><small>משלוח</small></span>`;
@@ -505,9 +506,9 @@ function renderToday(){
   const nextTxt=next?`${fmtDay(next.date)}${next.slot?' · '+next.slot.replace('-','–'):''}`:'';
   const plural=(n,one,many)=>n===1?one:many;
   let head;
-  if(open0)head=`<b>${open0}</b>${plural(open0,'לקוח לחזור היום','לקוחות לחזור היום')}`;
+  if(open0)head=`<b>${open0}</b>${plural(open0,'לקוח ממתין לשיחה היום','לקוחות ממתינים לשיחה היום')}`;
   else if(late)head=`<b>${late}</b>${plural(late,'לקוח באיחור','לקוחות באיחור')}`;
-  else if(doneToday)head='כל לקוחות היום טופלו';
+  else if(doneToday)head='כל הלקוחות של היום טופלו';
   else if(next)head=`הלקוח הבא ${dayDiff(next.date)===1?'מחר':'ב'+fmtDay(next.date)}`;
   else head='אין לקוחות פתוחים';
   $('#tq').innerHTML=head;
@@ -533,19 +534,19 @@ function renderList(){
   const done=!q&&tab==='done',lastT=x=>x.log.length?x.log[x.log.length-1].t:x.created;
   rows=[...rows].sort((a,b)=>done?(lastT(b)-lastT(a)):(a.date.localeCompare(b.date)||(a.slot||'99').localeCompare(b.slot||'99')||a.created-b.created));
   if(!rows.length){$('#list').innerHTML=q?`<div class="empty"><b>לא נמצאו לקוחות</b>נסו לחפש לפי שם, ת״ז או מספר מנוי</div>`:
-    tab==='due'?`<div class="empty"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><b>אין שיחות לטיפול כרגע</b>כל הלקוחות של היום טופלו</div>`:
+    tab==='due'?`<div class="empty"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><b>אין שיחות לטיפול כרגע</b>לקוחות שמגיע מועדם יופיעו כאן</div>`:
     tab==='soon'?`<div class="empty"><b>אין החלפות קרובות</b>לקוחות שיתווספו לימים הבאים יופיעו כאן</div>`:
     `<div class="empty"><b>עדיין לא הושלמו החלפות</b>לקוחות שהנתב שלהם הותקן יופיעו כאן</div>`;return;}
   const key=x=>done||q?'all':dayDiff(x.date)<0?'late':x.date;
   const groups=[];for(const x of rows){const k=key(x);if(!groups.length||groups[groups.length-1].k!==k)groups.push({k,x:[]});groups[groups.length-1].x.push(x);}
   let html='';
   for(const g of groups){
-    if(g.k!=='all')html+=`<div class="grp${g.k==='late'?' bad':''}"><span>${g.k==='late'?'באיחור – היה צריך לחזור':fmtDay(g.x[0].date)}</span><span>${g.x.length}</span></div>`;
+    if(g.k!=='all')html+=`<div class="grp${g.k==='late'?' bad':''}"><span>${g.k==='late'?'באיחור':fmtDay(g.x[0].date)}</span><span>${g.x.length}</span></div>`;
     html+='<div class="box">'+g.x.map(x=>{
       const [st,cls]=STATUS[x.status]||STATUS.pending,dd=dayDiff(x.date),late=x.status!=='done'&&dd<0;
       const pills=[];
       if(x.status!=='pending')pills.push(`<span class="pl ${cls}">${st}${x.status==='noanswer'&&x.tries>1?' ×'+x.tries:''}</span>`);
-      if(late)pills.push(`<span class="pl bad">באיחור ${-dd} ${-dd===1?'יום':'ימים'}</span>`);
+      if(late)pills.push(`<span class="pl bad">${lateTxt(-dd)}</span>`);
       if(x.claimedBy&&x.status!=='done')pills.push(`<span class="pl acc">בטיפול: ${esc(x.claimedBy)}</span>`);
       if(q||done)pills.push(`<span class="pl">${fmtDay(x.date)}</span>`);
       return `<div class="it" role="button" tabindex="0" data-id="${x.id}">${twHtml(x)}
@@ -603,12 +604,12 @@ function renderDetail(){
   const [st,cls]=STATUS[x.status]||STATUS.pending,dd=dayDiff(x.date),late=x.status!=='done'&&dd<0,mine=(x.assignedTo&&user&&x.assignedTo===user.id)||(x.claimedBy&&x.claimedBy===rep);
   $('#detail').innerHTML=`
   <div class="hero"><span class="av" style="background:${avColor(x.name)}">${esc(initials(x.name))}</span><h2>${esc(x.name)}</h2><p class="hsub">${esc(x.router)} · מנוי <span class="ltr">${esc(x.cid)}</span>${x.slot?` · ${slotHtml(x.slot)}`:''}</p>
-    <div class="pills"><span class="pl ${cls}">${st}${x.tries>1&&x.status==='noanswer'?' ×'+x.tries:''}</span>${late?`<span class="pl bad">באיחור ${-dd} ימים</span>`:''}<span class="pl">${fmtDay(x.date)}</span></div>
+    <div class="pills"><span class="pl ${cls}">${st}${x.tries>1&&x.status==='noanswer'?' ×'+x.tries:''}</span>${late?`<span class="pl bad">${lateTxt(-dd)}</span>`:''}<span class="pl">${fmtDay(x.date)}</span></div>
     ${x.status!=='done'?`<div class="acts"><a class="btn ok" href="tel:${esc(x.phone)}" id="dCall">${PHONE}התקשרות</a><button class="btn ghost" id="dDone" type="button">הנתב הותקן</button></div>`:''}
   </div>
   ${x.status!=='done'&&x.claimedBy?`<div class="claim${mine?' mine':''}"><span>${mine?'את/ה מטפל/ת בלקוח הזה':'בטיפול של '+esc(x.claimedBy)}</span>${mine?`<button type="button" id="dRelease">שחרור</button>`:''}</div>`:''}
   ${x.status!=='done'&&isManager?`<button class="btn ghost sm" id="dAssign" type="button" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>${x.claimedBy?'שיוך לנציג אחר':'שיוך לנציג'}</button>`:''}
-  ${x.status!=='done'?`<div class="acts" style="margin:0 0 12px"><button class="btn ghost sm" id="dNo" type="button">לא ענה</button><button class="btn ghost sm" id="dMove" type="button">דחיית מועד</button></div>`:''}
+  ${x.status!=='done'?`<div class="acts" style="margin:0 0 12px"><button class="btn ghost sm" id="dNo" type="button">אין מענה</button><button class="btn ghost sm" id="dMove" type="button">דחיית מועד</button></div>`:''}
   <div class="card"><h3>פרטי הלקוח</h3>
     <button class="kv" type="button" data-copy="${esc(x.tz)}"><span>תעודת זהות</span><b class="ltr">${esc(x.tz)}</b>${COPY}</button>
     <button class="kv" type="button" data-copy="${esc(x.cid)}"><span>מספר מנוי</span><b class="ltr">${esc(x.cid)}</b>${COPY}</button>
@@ -628,13 +629,13 @@ function renderDetail(){
   const act=(btn,patch,a,msg)=>{busy(btn,true);update(x.id,patch,a).then(r=>{busy(btn,false);if(r){refresh();if(msg)toast(msg);}});};
   const on=(id,fn)=>{const b=$('#'+id);if(b)b.onclick=()=>fn(b);};
   on('dCall',()=>{if(!x.claimedBy)update(x.id,{claimed_by:who(),assigned_to:user.id},'התחיל/ה טיפול').then(refresh);});
-  on('dDone',()=>sheet(`<h3>הנתב הותקן?</h3><p>${esc(x.name)} יעבור לרשימת ״הושלמו״.</p><button class="btn ok" id="sY" type="button">כן, הותקן בהצלחה</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
+  on('dDone',()=>sheet(`<h3>הנתב הותקן?</h3><p>ההחלפה של ${esc(x.name)} תעבור לרשימת ״הושלמו״.</p><button class="btn ok" id="sY" type="button">כן, הותקן בהצלחה</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
     $('#sY').onclick=()=>{closeSheet();act(null,{status:'done',claimed_by:'',assigned_to:''},'הנתב הותקן עם הלקוח','מעולה! ההחלפה הושלמה');};$('#sN').onclick=closeSheet;}));
-  on('dNo',b=>act(b,{status:'noanswer',tries_inc:1,...(x.claimedBy?{}:{claimed_by:who(),assigned_to:user.id})},'ניסיון שיחה – לא ענה'));
+  on('dNo',b=>act(b,{status:'noanswer',tries_inc:1,...(x.claimedBy?{}:{claimed_by:who(),assigned_to:user.id})},'ניסיון שיחה – אין מענה'));
   on('dRelease',b=>act(b,{claimed_by:'',assigned_to:''},'שחרר/ה את הטיפול'));
   on('dAssign',()=>assignSheet(x));
   on('dReopen',b=>act(b,{status:'pending'},'ההחלפה נפתחה מחדש'));
-  on('dMove',()=>sheet(`<h3>דחיית מועד</h3><p>מתי לחזור ל${esc(x.name.split(' ')[0])}?</p>
+  on('dMove',()=>sheet(`<h3>דחיית מועד</h3><p>מתי להתקשר שוב אל ${esc(x.name.split(' ')[0])}?</p>
     <div class="chips" style="margin-bottom:10px"><button class="chip" type="button" data-d="1">מחר</button><button class="chip" type="button" data-d="2">בעוד יומיים</button><button class="chip" type="button" data-d="7">בעוד שבוע</button></div>
     <div class="fld"><input class="in" id="sDate" type="date" min="${today()}"></div>
     ${x.method===DELIVERY?`<div class="fld" id="sSlotFld"><label>חלון זמן למשלוח</label><div class="pick" id="sSlot"></div><div class="msg">יש לבחור חלון זמן</div></div>`:''}
@@ -679,7 +680,7 @@ function teamRows(list,assignFor){
 
 /* ---------- dashboard (managers) ---------- */
 let isManager=false,period='today';
-const PLABEL={today:'היום',week:'ב-7 הימים',month:'ב-30 יום'};
+const PLABEL={today:'היום',week:'ב-7 הימים האחרונים',month:'ב-30 הימים האחרונים'};
 function since(){const d=new Date();d.setHours(0,0,0,0);if(period==='week')d.setDate(d.getDate()-6);if(period==='month')d.setDate(d.getDate()-29);return d.getTime();}
 /* what a log line means, from the wording the app writes */
 const kind=a=>a==='נפתחה החלפה'?'open':a==='התחיל/ה טיפול'?'start':a.startsWith('ניסיון שיחה')?'noans':a.startsWith('הנתב הותקן')?'done':a.startsWith('המועד')?'move':'other';
@@ -694,7 +695,7 @@ function renderDash(){
   const ev=[];items.forEach(x=>x.log.forEach(l=>{if(l.t>=t0)ev.push({t:l.t,a:l.a,by:l.by||'—',x,k:kind(l.a)});}));
   ev.sort((a,b)=>b.t-a.t);
   const n=k=>ev.filter(e=>e.k===k).length;
-  const K=[['acc',open.length,'פתוחות כרגע'],['warn',dueToday.length,'לחזור היום'],['bad',late.length,'באיחור'],['bad',noOwner.length,'ללא נציג מטפל'],['',n('open'),'נפתחו '+PLABEL[period]],['ok',n('done'),'הותקנו '+PLABEL[period]]];
+  const K=[['acc',open.length,'פתוחות כרגע'],['warn',dueToday.length,'לשיחה היום'],['bad',late.length,'באיחור'],['bad',noOwner.length,'ללא נציג מטפל'],['',n('open'),'נפתחו '+PLABEL[period]],['ok',n('done'),'הותקנו '+PLABEL[period]]];
   $('#dKpi').innerHTML=K.map(([c,v,l])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
 
   /* per rep */
@@ -703,7 +704,7 @@ function renderDash(){
   Object.keys(handling).forEach(k=>{if(!reps[k])reps[k]={open:0,start:0,noans:0,done:0,all:0,last:0};});
   const rows=Object.entries(reps).sort((a,b)=>b[1].done-a[1].done||b[1].all-a[1].all);
   const c=v=>`<td${v?'':' class="z"'}>${v}</td>`;
-  $('#dReps').innerHTML=rows.length?`<div class="tblw"><table class="tbl"><thead><tr><th>נציג</th><th>פתח/ה</th><th>לא ענה</th><th>הותקנו</th><th>בטיפול כעת</th></tr></thead><tbody>${rows.map(([name,r])=>
+  $('#dReps').innerHTML=rows.length?`<div class="tblw"><table class="tbl"><thead><tr><th>נציג</th><th>נפתחו</th><th>אין מענה</th><th>הותקנו</th><th>בטיפול כעת</th></tr></thead><tbody>${rows.map(([name,r])=>
     `<tr><td>${esc(name)}<small>${r.last?ago(r.last):'אין פעילות בתקופה'}</small></td>${c(r.open)}${c(r.noans)}${c(r.done)}${c(handling[name]||0)}</tr>`).join('')}</tbody></table></div>`
     :`<div class="dempty">אין פעילות של נציגים ${PLABEL[period]}</div>`;
 
@@ -711,8 +712,8 @@ function renderDash(){
   const left=[...late,...dueToday].sort((a,b)=>a.date.localeCompare(b.date)||(a.slot||'99').localeCompare(b.slot||'99'));
   $('#dLeftN').textContent=left.length?'· '+left.length:'';
   $('#dLeft').innerHTML=left.length?'<div>'+left.slice(0,30).map(x=>{const dd=dayDiff(x.date);
-    return `<button class="row" type="button" data-id="${x.id}">${twHtml(x)}<span class="mid"><b>${esc(x.name)}</b><small>${x.claimedBy?'בטיפול: '+esc(x.claimedBy):'<span style="color:var(--bad)">ללא מטפל</span>'}</small></span><span class="pl ${dd<0?'bad':'warn'}">${dd<0?'באיחור '+(-dd)+' ימים':'היום'}</span></button>`;}).join('')+'</div>'
-    :'<div class="dempty">הכל מטופל – אין לקוחות באיחור או להיום 🎉</div>';
+    return `<button class="row" type="button" data-id="${x.id}">${twHtml(x)}<span class="mid"><b>${esc(x.name)}</b><small>${x.claimedBy?'בטיפול: '+esc(x.claimedBy):'<span style="color:var(--bad)">ללא מטפל</span>'}</small></span><span class="pl ${dd<0?'bad':'warn'}">${dd<0?lateTxt(-dd):'היום'}</span></button>`;}).join('')+'</div>'
+    :'<div class="dempty">הכול מטופל – אין לקוחות באיחור או לשיחה היום</div>';
 
   /* activity feed */
   $('#dFeed').innerHTML=ev.length?'<div>'+ev.slice(0,50).map(e=>
@@ -804,7 +805,7 @@ $('#fab').onclick=()=>open('form');
 let repT=0;
 $('#iRep').addEventListener('input',e=>{const v=e.target.value.trim();if(v.length<2)return;rep=v;renderHello();clearTimeout(repT);
   repT=setTimeout(()=>sb.auth.updateUser({data:{name:v}}).then(({error})=>{if(error)return fail(error);saveProfile();toast('השם נשמר');}),700);});
-$('#logout').onclick=()=>sheet(`<h3>להתנתק?</h3><p>כדי להיכנס שוב תקבלו קוד חדש למייל.</p><button class="btn" id="sY" type="button">התנתקות</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
+$('#logout').onclick=()=>sheet(`<h3>להתנתק?</h3><p>כדי להיכנס שוב, יישלח אליכם קוד חדש במייל.</p><button class="btn" id="sY" type="button">התנתקות</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
   $('#sY').onclick=async()=>{closeSheet();await sb.auth.signOut();};$('#sN').onclick=closeSheet;});
 
 /* refresh when the app comes back to the front (new day, or missed live updates while asleep) */

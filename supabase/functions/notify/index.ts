@@ -157,8 +157,8 @@ async function tick() {
     done.retry = (done.retry ?? 0) + await send([uid], {
       title: list.length === 1 ? "זמן לנסות שוב" : `${list.length} לקוחות לנסות שוב`,
       body: list.length === 1
-        ? `${list[0].name} לא ענה לפני שעתיים – נסו להתקשר שוב`
-        : list.map((r) => r.name).join(", ") + " לא ענו לפני שעתיים",
+        ? `לא היה מענה אצל ${list[0].name} לפני שעתיים – זה זמן טוב לנסות שוב`
+        : "לא היה מענה לפני שעתיים: " + list.map((r) => r.name).join(", "),
       url: list.length === 1 ? `${APP}?open=${list[0].id}` : APP,
       tag: `retry-${uid}`,
     });
@@ -176,7 +176,7 @@ async function tick() {
     if (today + late > 0) {
       done.morning = await send(null, (uid) => ({
         title: "בוקר טוב ☀️",
-        body: `${today} לקוחות לחזור היום${late ? `, ${late} באיחור` : ""}${mine[uid] ? ` · ${mine[uid]} משויכים אליך` : ""}`,
+        body: `${today} לקוחות ממתינים לשיחה היום${late ? `, ${late} באיחור` : ""}${mine[uid] ? ` · ${mine[uid]} משויכים אליך` : ""}`,
         tag: "morning",
       }));
     }
@@ -208,7 +208,7 @@ async function tick() {
     const left = rows.filter(isDue).length;
     done.report = await send(await managerIds(), {
       title: "סיכום יום – Group One",
-      body: `הותקנו היום: ${installed} · נפתחו: ${opened} · נשארו פתוחים להיום/באיחור: ${left}`,
+      body: `הותקנו היום: ${installed} · נפתחו: ${opened} · נשארו פתוחים (היום ובאיחור): ${left}`,
       tag: "report",
     });
   }

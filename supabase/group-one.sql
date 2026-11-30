@@ -50,7 +50,7 @@ alter table public.replacements add column if not exists slot   text not null de
 alter table public.replacements drop constraint if exists replacements_method;
 alter table public.replacements add constraint replacements_method check (
   method in ('', 'משלוח', 'חנות בזק', 'פלאפון', 'משווק חיצוני')
-  and slot in ('', '08-10', '10-12', '12-14', '14-16', '16-18', '18-20')
+  and slot in ('', '08-10', '09-11', '10-12', '11-13', '12-14', '13-15', '14-16', '15-17', '16-18', '17-19', '18-20')
   and (method = 'משלוח') = (slot <> '')
 );
 

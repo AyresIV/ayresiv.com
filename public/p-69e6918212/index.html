@@ -107,8 +107,10 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
 .fld.err .chips .chip{border-color:var(--bad)}
 .csub{font-size:12px;font-weight:600;color:var(--mute);margin:2px 2px 6px}
 .chips+.csub{margin-top:12px}
-.chips.slots{display:grid;grid-template-columns:repeat(3,1fr)}
-.chips.slots .chip{direction:ltr;font-variant-numeric:tabular-nums;padding:0}
+.pick{position:relative}
+.pick select{-webkit-appearance:none;appearance:none;cursor:pointer;font-weight:600;padding-left:44px}
+.pick select:invalid{color:var(--mute);font-weight:400}
+.pick svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mute);pointer-events:none}
 .it .mid small.how{color:var(--acc);font-weight:600;margin-top:1px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{width:100%;height:54px;border-radius:16px;background:var(--acc);color:var(--onAcc);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,filter .2s}
@@ -230,7 +232,7 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
     <div class="fld" data-f="date"><label for="iDate">תאריך מסירה / החלפה</label>
       <div class="chips" id="cDate" style="margin-bottom:8px"><button class="chip" type="button" data-d="1">מחר</button><button class="chip" type="button" data-d="2">בעוד יומיים</button><button class="chip" type="button" data-d="7">בעוד שבוע</button></div>
       <input class="in" id="iDate" type="date"><div class="msg">יש לבחור תאריך</div></div>
-    <div class="fld" data-f="slot" id="slotFld" hidden><label>חלון זמן למשלוח</label><div class="chips slots" id="cSlot"></div><div class="msg">יש לבחור חלון זמן</div></div>
+    <div class="fld" data-f="slot" id="slotFld" hidden><label>חלון זמן למשלוח</label><div class="pick" id="cSlot"></div><div class="msg">יש לבחור חלון זמן</div></div>
     <div class="fld" data-f="reason"><label>סיבת ההחלפה <em>(לא חובה)</em></label><div class="chips" id="cReason"></div></div>
     <div class="fld"><label for="iNotes">הערות <em>(לא חובה)</em></label><textarea class="in" id="iNotes" placeholder="למשל: הלקוח זמין רק אחרי 17:00"></textarea></div>
     <div class="stick"><button class="btn" type="submit" id="fSave">שמירה</button></div>
@@ -278,12 +280,15 @@ const SB_URL='https://snaybomekiisayqeasxe.supabase.co',SB_KEY='sb_publishable_N
 const ROUTERS=['Be Router','Be Fiber','Be Fiber Wifi 7','Be Multi Fiber'];
 const MESH=['Be Mesh','Mesh Fiber','Mesh Fiber Wifi 7','Mesh Multi Fiber'];
 const DELIVERY='משלוח',METHODS=[DELIVERY,'חנות בזק','פלאפון','משווק חיצוני'];
-const SLOTS=['08-10','10-12','12-14','14-16','16-18','18-20'];
+/* 2-hour windows starting every hour: 08-10, 09-11 … 18-20 */
+const SLOTS=Array.from({length:11},(_,i)=>String(8+i).padStart(2,'0')+'-'+String(10+i).padStart(2,'0'));
 const slotHtml=s=>s?`<span class="ltr">${esc(s)}</span>`:'';
 const howHtml=x=>x.method?esc(x.method)+(x.slot?' · '+slotHtml(x.slot):''):'';
 /* slot chips for a container; get/set hold the chosen window */
-function slotChips(el,get,set){el.innerHTML=SLOTS.map(s=>`<button class="chip${get()===s?' on':''}" type="button" data-s="${s}">${s}</button>`).join('');
-  [...el.children].forEach(b=>b.onclick=()=>{set(b.dataset.s);const f=el.closest('.fld');if(f)f.classList.remove('err');slotChips(el,get,set);});}
+/* one button that opens the phone's own picker */
+function slotChips(el,get,set){
+  el.innerHTML=`<select class="in" required aria-label="חלון זמן למשלוח"><option value="" disabled${get()?'':' selected'}>בחירת חלון זמן</option>${SLOTS.map(t=>`<option value="${t}"${get()===t?' selected':''}>⁦${t.replace('-',' – ')}⁩</option>`).join('')}</select><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+  const sel=el.querySelector('select');sel.onchange=()=>{set(sel.value);const f=el.closest('.fld');if(f)f.classList.remove('err');};}
 const REASONS=['תקלה בנתב','שדרוג','בקשת הלקוח','מעבר דירה'];
 const STATUS={pending:['ממתין לשיחה','acc'],noanswer:['לא ענה','warn'],done:['הותקן','ok']};
 
@@ -487,7 +492,7 @@ function renderDetail(){
   on('dMove',()=>sheet(`<h3>דחיית מועד</h3><p>מתי לחזור ל${esc(x.name.split(' ')[0])}?</p>
     <div class="chips" style="margin-bottom:10px"><button class="chip" type="button" data-d="1">מחר</button><button class="chip" type="button" data-d="2">בעוד יומיים</button><button class="chip" type="button" data-d="7">בעוד שבוע</button></div>
     <div class="fld"><input class="in" id="sDate" type="date" min="${today()}"></div>
-    ${x.method===DELIVERY?`<div class="fld" id="sSlotFld"><label>חלון זמן למשלוח</label><div class="chips slots" id="sSlot"></div><div class="msg">יש לבחור חלון זמן</div></div>`:''}
+    ${x.method===DELIVERY?`<div class="fld" id="sSlotFld"><label>חלון זמן למשלוח</label><div class="pick" id="sSlot"></div><div class="msg">יש לבחור חלון זמן</div></div>`:''}
     <button class="btn" id="sOk" type="button">עדכון המועד</button>`,()=>{
     let ns=x.slot;if(x.method===DELIVERY)slotChips($('#sSlot'),()=>ns,v=>ns=v);
     $$('#sheet [data-d]').forEach(c=>c.onclick=()=>{$('#sDate').value=addDays(+c.dataset.d);$$('#sheet [data-d]').forEach(o=>o.classList.toggle('on',o===c));});

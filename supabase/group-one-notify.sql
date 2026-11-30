@@ -73,12 +73,12 @@ grant usage on schema public to service_role;
 grant select, insert, update, delete on public.replacements, public.profiles, public.push_subs,
   public.managers, public.allowed_emails, public.allowed_domains to service_role;
 
--- Schedule: every 15 minutes the "notify" function checks what is due
--- (09:00 morning summary, 13:00 unhandled clients, 18:00 report, 2-hour retry reminders).
+-- Schedule: every 5 minutes the "notify" function checks what is due
+-- (09:00 morning summary, 13:00 unhandled clients, 18:00 report, retry reminders 20 minutes after "no answer" or a postponed date).
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 do $$ begin perform cron.unschedule('group-one-tick'); exception when others then null; end $$;
-select cron.schedule('group-one-tick', '*/15 * * * *', $cron$
+select cron.schedule('group-one-tick', '*/5 * * * *', $cron$
   select net.http_post(
     url     := 'https://snaybomekiisayqeasxe.supabase.co/functions/v1/Notify',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<CRON_SECRET>'),

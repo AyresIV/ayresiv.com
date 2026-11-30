@@ -136,20 +136,22 @@ async function onNewToday(id: string, by: { id: string }) {
   };
 }
 
-/* ---------- every 15 minutes ---------- */
+/* ---------- every 5 minutes ---------- */
 async function tick() {
   const now = israelNow();
   const done: Record<string, number> = {};
-  const slot = (h: number) => now.hour === h && now.minute < 15;
+  // runs every 5 minutes, so each fixed-time slot fires once
+  const slot = (h: number) => now.hour === h && now.minute < 5;
   const workday = now.weekday !== "Sat";
 
-  // 2 hours after "no answer": remind the rep who logged it
+  // 20 minutes after "no answer" or a postponed date: remind the rep who logged it
   const rows = await openRows();
-  const t = Date.now(), from = t - 2 * 3600e3 - 15 * 60e3, to = t - 2 * 3600e3;
+  const t = Date.now(), from = t - 25 * 60e3, to = t - 20 * 60e3;
   const due: Record<string, Row[]> = {};
   for (const r of rows) {
     const last = r.log[r.log.length - 1];
-    if (r.status === "noanswer" && last?.uid && last.a.startsWith("ניסיון שיחה") && last.t >= from && last.t < to) {
+    const retry = (r.status === "noanswer" && last?.a.startsWith("ניסיון שיחה")) || last?.a.startsWith("המועד נדחה");
+    if (retry && last?.uid && last.t >= from && last.t < to) {
       (due[last.uid] ??= []).push(r);
     }
   }
@@ -157,8 +159,8 @@ async function tick() {
     done.retry = (done.retry ?? 0) + await send([uid], {
       title: list.length === 1 ? "זמן לנסות שוב" : `${list.length} לקוחות לנסות שוב`,
       body: list.length === 1
-        ? `לא היה מענה אצל ${list[0].name} לפני שעתיים – זה זמן טוב לנסות שוב`
-        : "לא היה מענה לפני שעתיים: " + list.map((r) => r.name).join(", "),
+        ? `עדכנת את ${list[0].name} לפני 20 דקות – זה זמן טוב לנסות שוב`
+        : "עדכנת לפני 20 דקות: " + list.map((r) => r.name).join(", "),
       url: list.length === 1 ? `${APP}?open=${list[0].id}` : APP,
       tag: `retry-${uid}`,
     });

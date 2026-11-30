@@ -161,6 +161,31 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
 .in.code{font-size:24px;letter-spacing:.3em;text-align:center}
 #v-login .btn+.btn{margin-top:8px}
 .btn[disabled]{cursor:default}
+body.wide .wrap{max-width:1040px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+@media (min-width:720px){.kpis{grid-template-columns:repeat(6,1fr)}}
+.kpi{background:var(--card);border-radius:var(--r);padding:12px 14px;box-shadow:var(--shadow)}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--mute)}
+.kpi.bad b{color:var(--bad)}.kpi.ok b{color:var(--ok)}.kpi.warn b{color:var(--warn)}.kpi.acc b{color:var(--acc)}
+@media (min-width:900px){.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}}
+.h3n{font-style:normal;color:var(--mute);font-weight:500}
+.tblw{overflow-x:auto;padding:0 6px 8px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:12px;font-weight:600;color:var(--mute);text-align:center;padding:6px 8px;white-space:nowrap}
+.tbl td{padding:10px 8px;border-top:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+.tbl th:first-child,.tbl td:first-child{text-align:right}
+.tbl td:first-child{font-weight:600;white-space:nowrap}
+.tbl td.z{color:var(--line)}
+.tbl small{display:block;font-weight:400;color:var(--mute);font-size:11.5px}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:10px 16px;border-top:1px solid var(--line)}
+.card h3+div>.row:first-child{border-top:none}
+.row .mid{flex:1;min-width:0}
+.row .mid b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .mid small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .av{width:34px;height:34px;font-size:13px}
+.row time{font-size:12px;color:var(--mute);flex:none}
+.dempty{padding:14px 16px 18px;color:var(--mute);font-size:14px}
 .note{font-size:12.5px;color:var(--mute);text-align:center;margin-top:16px}
 .view{animation:in .22s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
@@ -198,6 +223,7 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
   <div class="hd">
     <img class="logo" src="icon-v2-192.png" alt="">
     <div class="t"><b>Group One</b><small id="hello">החלפות נתבים</small></div>
+    <button class="ib" id="dashBtn" data-nav="dash" type="button" aria-label="לוח בקרה" hidden><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
     <button class="ib" data-nav="settings" type="button" aria-label="הגדרות"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="sum">
@@ -247,6 +273,21 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
     <button class="ib" id="dEdit" type="button" aria-label="עריכה"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
   </div>
   <div id="detail"></div>
+</section>
+
+<!-- DASHBOARD (managers) -->
+<section class="view" id="v-dash" hidden>
+  <div class="bar">
+    <button class="ib" data-back type="button" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    <h1>לוח בקרה</h1>
+  </div>
+  <div class="tabs" id="dPeriod"><button class="tab on" data-p="today" type="button">היום</button><button class="tab" data-p="week" type="button">7 ימים</button><button class="tab" data-p="month" type="button">30 יום</button></div>
+  <div class="kpis" id="dKpi"></div>
+  <div class="dgrid">
+    <div class="card"><h3>ביצועי נציגים</h3><div id="dReps"></div></div>
+    <div class="card"><h3>מה נשאר לטפל <em class="h3n" id="dLeftN"></em></h3><div id="dLeft"></div></div>
+  </div>
+  <div class="card"><h3>פעילות אחרונה</h3><div id="dFeed"></div></div>
 </section>
 
 <!-- SETTINGS -->
@@ -328,7 +369,7 @@ function live(){if(channel)sb.removeChannel(channel);
   channel=sb.channel('replacements').on('postgres_changes',{event:'*',schema:'public',table:'replacements'},p=>{
     if(p.eventType==='DELETE'){items=items.filter(i=>i.id!==p.old.id);}else upsert(p.new);refresh();}).subscribe();}
 /* redraw whatever is on screen (never the form, so typing isn't lost) */
-function refresh(){if(!$('#v-list').hidden)renderList();if(!$('#v-detail').hidden)renderDetail();}
+function refresh(){if(!$('#v-list').hidden)renderList();if(!$('#v-detail').hidden)renderDetail();if(!$('#v-dash').hidden)renderDash();}
 
 /* ---------- helpers ---------- */
 const COLORS=['#2f5bff','#0e9f6e','#c2410c','#9333ea','#0891b2','#db2777','#4d7c0f','#b45309'];
@@ -377,7 +418,7 @@ async function onSession(session){
   enter();
 }
 function showLogin(step){$$('.view').forEach(s=>s.hidden=s.id!=='v-login');$('#fab').hidden=true;loginStep(step);}
-function enter(){entered=true;renderHello();history.replaceState({v:'list'},'','#list');show('list');load();live();}
+function enter(){entered=true;sb.rpc('is_manager').then(({data})=>{isManager=data===true;$('#dashBtn').hidden=!isManager;});renderHello();history.replaceState({v:'list'},'','#list');show('list');load();live();}
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>onSession(session),0);});
 
 /* ---------- list ---------- */
@@ -507,6 +548,50 @@ function renderDetail(){
 }
 $('#dEdit').onclick=()=>open('form',cur);
 
+/* ---------- dashboard (managers) ---------- */
+let isManager=false,period='today';
+const PLABEL={today:'היום',week:'ב-7 הימים',month:'ב-30 יום'};
+function since(){const d=new Date();d.setHours(0,0,0,0);if(period==='week')d.setDate(d.getDate()-6);if(period==='month')d.setDate(d.getDate()-29);return d.getTime();}
+/* what a log line means, from the wording the app writes */
+const kind=a=>a==='נפתחה החלפה'?'open':a==='התחיל/ה טיפול'?'start':a.startsWith('ניסיון שיחה')?'noans':a.startsWith('הנתב הותקן')?'done':a.startsWith('המועד')?'move':'other';
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);if(m<1)return 'עכשיו';if(m<60)return 'לפני '+m+' דק׳';const h=Math.round(m/60);if(h<24)return 'לפני '+h+' שע׳';return fmtTime(t);};
+function renderDash(){
+  $$('#dPeriod .tab').forEach(t=>t.classList.toggle('on',t.dataset.p===period));
+  const t0=since(),open=items.filter(x=>x.status!=='done');
+  const late=open.filter(x=>dayDiff(x.date)<0),dueToday=open.filter(x=>dayDiff(x.date)===0),noOwner=open.filter(x=>dayDiff(x.date)<=0&&!x.claimedBy);
+  const ev=[];items.forEach(x=>x.log.forEach(l=>{if(l.t>=t0)ev.push({t:l.t,a:l.a,by:l.by||'—',x,k:kind(l.a)});}));
+  ev.sort((a,b)=>b.t-a.t);
+  const n=k=>ev.filter(e=>e.k===k).length;
+  const K=[['acc',open.length,'פתוחות כרגע'],['warn',dueToday.length,'לחזור היום'],['bad',late.length,'באיחור'],['bad',noOwner.length,'ללא נציג מטפל'],['',n('open'),'נפתחו '+PLABEL[period]],['ok',n('done'),'הותקנו '+PLABEL[period]]];
+  $('#dKpi').innerHTML=K.map(([c,v,l])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  /* per rep */
+  const reps={};ev.forEach(e=>{const r=reps[e.by]||(reps[e.by]={open:0,start:0,noans:0,done:0,all:0,last:0});if(r[e.k]!==undefined)r[e.k]++;r.all++;r.last=Math.max(r.last,e.t);});
+  const handling={};open.forEach(x=>{if(x.claimedBy)handling[x.claimedBy]=(handling[x.claimedBy]||0)+1;});
+  Object.keys(handling).forEach(k=>{if(!reps[k])reps[k]={open:0,start:0,noans:0,done:0,all:0,last:0};});
+  const rows=Object.entries(reps).sort((a,b)=>b[1].done-a[1].done||b[1].all-a[1].all);
+  const c=v=>`<td${v?'':' class="z"'}>${v}</td>`;
+  $('#dReps').innerHTML=rows.length?`<div class="tblw"><table class="tbl"><thead><tr><th>נציג</th><th>פתח/ה</th><th>לא ענה</th><th>הותקנו</th><th>בטיפול כעת</th></tr></thead><tbody>${rows.map(([name,r])=>
+    `<tr><td>${esc(name)}<small>${r.last?ago(r.last):'אין פעילות בתקופה'}</small></td>${c(r.open)}${c(r.noans)}${c(r.done)}${c(handling[name]||0)}</tr>`).join('')}</tbody></table></div>`
+    :`<div class="dempty">אין פעילות של נציגים ${PLABEL[period]}</div>`;
+
+  /* what's left: overdue first, then today */
+  const left=[...late,...dueToday].sort((a,b)=>a.date.localeCompare(b.date)||(a.slot||'99').localeCompare(b.slot||'99'));
+  $('#dLeftN').textContent=left.length?'· '+left.length:'';
+  $('#dLeft').innerHTML=left.length?'<div>'+left.slice(0,30).map(x=>{const dd=dayDiff(x.date);
+    return `<button class="row" type="button" data-id="${x.id}"><span class="av" style="background:${avColor(x.name)}">${esc(initials(x.name))}</span><span class="mid"><b>${esc(x.name)}</b><small>${x.claimedBy?'בטיפול: '+esc(x.claimedBy):'<span style="color:var(--bad)">ללא מטפל</span>'}${x.method?' · '+howHtml(x):''}</small></span><span class="pl ${dd<0?'bad':'warn'}">${dd<0?'באיחור '+(-dd)+' ימים':'היום'}</span></button>`;}).join('')+'</div>'
+    :'<div class="dempty">הכל מטופל – אין לקוחות באיחור או להיום 🎉</div>';
+
+  /* activity feed */
+  $('#dFeed').innerHTML=ev.length?'<div>'+ev.slice(0,50).map(e=>
+    `<button class="row" type="button" data-id="${e.x.id}"><span class="av" style="background:${avColor(e.by)}">${esc(initials(e.by))}</span><span class="mid"><b>${esc(e.by)} · ${esc(e.a)}</b><small>${esc(e.x.name)} · מנוי <span class="ltr">${esc(e.x.cid)}</span></small></span><time>${ago(e.t)}</time></button>`).join('')+'</div>'
+    :`<div class="dempty">אין פעילות ${PLABEL[period]}</div>`;
+}
+$$('#dPeriod .tab').forEach(t=>t.onclick=()=>{period=t.dataset.p;renderDash();});
+$('#v-dash').addEventListener('click',e=>{const r=e.target.closest('.row[data-id]');if(r&&items.some(i=>i.id===r.dataset.id))open('detail',r.dataset.id);});
+/* keep "x minutes ago" fresh while the dashboard is open */
+setInterval(()=>{if(!$('#v-dash').hidden&&!document.hidden)renderDash();},60000);
+
 /* ---------- sheet ---------- */
 function sheet(html,bind){$('#sheetBody').innerHTML=html;const s=$('#scrim');s.hidden=false;requestAnimationFrame(()=>{s.classList.add('show');$('#sheet').classList.add('show');});if(bind)bind();}
 function closeSheet(){$('#scrim').classList.remove('show');$('#sheet').classList.remove('show');setTimeout(()=>{if(!$('#sheet').classList.contains('show'))$('#scrim').hidden=true;},250);}
@@ -516,10 +601,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classLi
 /* ---------- navigation (hash, so Android back works) ---------- */
 function show(v,id){
   if(!entered&&v!=='login')return;
+  if(v==='dash'&&!isManager)v='list';
+  document.body.classList.toggle('wide',v==='dash');
   $$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$('#fab').hidden=v!=='list';
   if(v==='list')renderList();
   if(v==='detail'){cur=id;renderDetail();}
   if(v==='form')fillForm(id?items.find(i=>i.id===id):null);
+  if(v==='dash')renderDash();
   if(v==='settings'){$('#iRep').value=rep;$('#sEmail').textContent=user?user.email:'';}
   window.scrollTo(0,0);
 }

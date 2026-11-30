@@ -13,6 +13,16 @@ language sql stable security definer set search_path = public as $$
       or exists (select 1 from allowed_domains where domain = split_part(lower(auth.jwt() ->> 'email'), '@', 2));
 $$;
 
+-- Managers see the dashboard. A manager must also be in allowed_emails to log in at all.
+create table if not exists public.managers (email text primary key);
+alter table public.managers enable row level security;          -- no policies: hidden from the app
+
+create or replace function public.is_manager() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from managers where email = lower(auth.jwt() ->> 'email'));
+$$;
+grant execute on function public.is_manager() to authenticated;
+
 create table if not exists public.replacements (
   id          uuid primary key default gen_random_uuid(),
   name        text not null,

@@ -100,7 +100,7 @@ async function caller(req: Request) {
     db.from("allowed_domains").select("domain").eq("domain", email.split("@")[1]).maybeSingle(),
     db.from("managers").select("email").eq("email", email).maybeSingle(),
   ]);
-  if (!a && !d) return null;
+  if (!a && !d && !m) return null;
   return { id: u.id, email, manager: !!m };
 }
 

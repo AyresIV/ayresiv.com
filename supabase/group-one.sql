@@ -1,21 +1,22 @@
 -- Group One: router replacements.
 -- Paste this whole file into Supabase → SQL Editor → New query → Run. Safe to run again.
 
--- Who may use the app: anyone whose email is on an allowed domain, or listed one by one.
+-- Who may use the app: anyone whose email is on an allowed domain, listed one by one, or a manager.
 create table if not exists public.allowed_domains (domain text primary key);
 create table if not exists public.allowed_emails  (email  text primary key);
 alter table public.allowed_domains enable row level security;   -- no policies: hidden from the app
 alter table public.allowed_emails  enable row level security;
 
+-- Managers see the dashboard, and being listed here also lets them log in.
+create table if not exists public.managers (email text primary key);
+alter table public.managers enable row level security;          -- no policies: hidden from the app
+
 create or replace function public.is_member() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from allowed_emails  where email  = lower(auth.jwt() ->> 'email'))
+      or exists (select 1 from managers        where email  = lower(auth.jwt() ->> 'email'))
       or exists (select 1 from allowed_domains where domain = split_part(lower(auth.jwt() ->> 'email'), '@', 2));
 $$;
-
--- Managers see the dashboard. A manager must also be in allowed_emails to log in at all.
-create table if not exists public.managers (email text primary key);
-alter table public.managers enable row level security;          -- no policies: hidden from the app
 
 create or replace function public.is_manager() returns boolean
 language sql stable security definer set search_path = public as $$

@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <link rel="icon" href="icon-v2-192.png">
 <title>Group One – החלפות נתבים</title>
+<script>try{var t=localStorage.getItem('g1.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -372,6 +373,7 @@ button.row:active{background:var(--card2)}
     <div class="kv"><span>אנדרואיד</span><b>תפריט ⋮ בכרום ← ״הוספה למסך הבית״</b></div>
     <div class="kv"><span>אייפון</span><b>כפתור השיתוף בספארי ← ״הוסף למסך הבית״</b></div>
   </div>
+  <div class="fld"><label>מראה</label><div class="tabs" id="themeTabs" role="radiogroup" aria-label="מראה"><button class="tab" data-th="auto" type="button" role="radio">לפי הטלפון</button><button class="tab" data-th="light" type="button" role="radio">בהיר</button><button class="tab" data-th="dark" type="button" role="radio">כהה</button></div></div>
   <div class="card"><h3>המשמרות שלי <em class="h3n" id="myShiftsN"></em></h3><div id="myShifts"></div></div>
   <div class="card"><h3>התראות</h3><div class="kv"><span>מצב</span><b id="nState">…</b></div>
     <div class="nacts"><button class="btn sm" id="nOn" type="button" hidden>הפעלת התראות</button><button class="btn ghost sm" id="nTest" type="button" hidden>שליחת התראת בדיקה</button></div></div>
@@ -906,6 +908,18 @@ window.addEventListener('popstate',e=>{closeSheet();const s=e.state||{v:'list'};
 $$('[data-back]').forEach(b=>b.onclick=back);
 $$('[data-nav]').forEach(b=>b.onclick=()=>open(b.dataset.nav));
 $('#fab').onclick=()=>open('form');
+
+/* ---------- appearance: follow the phone, or force light / dark (per device) ---------- */
+function applyTheme(t){
+  const r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else r.removeAttribute('data-theme');
+  const dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches),c=dark?'#070b18':'#edf1f6';
+  $$('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',c));
+  $$('#themeTabs .tab').forEach(b=>{const on=b.dataset.th===(t||'auto');b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+}
+let theme=(()=>{try{return localStorage.getItem('g1.theme')||'auto';}catch(e){return 'auto';}})();
+applyTheme(theme);
+$$('#themeTabs .tab').forEach(b=>b.onclick=()=>{theme=b.dataset.th;try{localStorage.setItem('g1.theme',theme);}catch(e){}applyTheme(theme);});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(theme==='auto')applyTheme(theme);});
 
 /* ---------- settings ---------- */
 let repT=0;

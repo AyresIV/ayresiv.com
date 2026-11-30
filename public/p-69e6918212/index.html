@@ -541,6 +541,6 @@ $('#logout').onclick=()=>sheet(`<h3>להתנתק?</h3><p>כדי להיכנס ש�
 let lastDay=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!entered)return;if(today()!==lastDay)lastDay=today();load();});
 
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
 </script></body></html>

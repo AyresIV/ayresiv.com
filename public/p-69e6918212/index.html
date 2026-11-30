@@ -186,6 +186,14 @@ body.wide .wrap{max-width:1040px}
 .row .av{width:34px;height:34px;font-size:13px}
 .row time{font-size:12px;color:var(--mute);flex:none}
 .dempty{padding:14px 16px 18px;color:var(--mute);font-size:14px}
+.nbanner{display:flex;align-items:center;gap:10px;background:var(--accSoft);color:var(--acc);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:13.5px;font-weight:600}
+.nbanner span{flex:1;color:var(--fg);font-weight:500}
+.nbanner button{font-weight:700;color:var(--acc)}
+.nbanner .x{color:var(--mute);font-weight:400;padding:0 4px}
+.nacts{display:flex;flex-direction:column;gap:8px;padding:4px 16px 16px}
+.nacts:empty,.nacts:not(:has(button:not([hidden]))){display:none}
+.reps .row.on{background:var(--accSoft)}
+.reps .row.on b{color:var(--acc)}
 .note{font-size:12.5px;color:var(--mute);text-align:center;margin-top:16px}
 .view{animation:in .22s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
@@ -236,6 +244,7 @@ body.wide .wrap{max-width:1040px}
     <button class="tab" data-tab="soon" type="button">קרובים <i id="cSoon">0</i></button>
     <button class="tab" data-tab="done" type="button">הושלמו</button>
   </div>
+  <div class="nbanner" id="nBanner" hidden><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>קבלו התראה כשמשייכים אליכם לקוח, וסיכום בכל בוקר</span><button type="button" id="nBannerOn">הפעלה</button><button type="button" class="x" id="nBannerX" aria-label="לא עכשיו">✕</button></div>
   <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="חיפוש לפי שם, ת״ז או מספר מנוי" autocomplete="off"></label>
   <div id="list"></div>
 </section>
@@ -301,6 +310,8 @@ body.wide .wrap{max-width:1040px}
     <div class="kv"><span>אנדרואיד</span><b>תפריט ⋮ בכרום ← ״הוספה למסך הבית״</b></div>
     <div class="kv"><span>אייפון</span><b>כפתור השיתוף בספארי ← ״הוסף למסך הבית״</b></div>
   </div>
+  <div class="card"><h3>התראות</h3><div class="kv"><span>מצב</span><b id="nState">…</b></div>
+    <div class="nacts"><button class="btn sm" id="nOn" type="button" hidden>הפעלת התראות</button><button class="btn ghost sm" id="nTest" type="button" hidden>שליחת התראת בדיקה</button></div></div>
   <div class="card"><h3>החשבון שלך</h3><div class="kv"><span>אימייל</span><b class="ltr" id="sEmail"></b></div></div>
   <button class="btn ghost sm" id="logout" type="button">התנתקות</button>
   <p class="note">הנתונים משותפים לכל נציגי Group One ומתעדכנים בזמן אמת.</p>
@@ -356,13 +367,20 @@ const validEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 if(!window.supabase){document.body.innerHTML='<p style="padding:40px;text-align:center">אין חיבור לאינטרנט. נסו שוב.</p>';return;}
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 let user=null,rep='',items=[],channel=null;
-const fromDb=r=>({id:r.id,name:r.name,tz:r.tz,cid:r.cid,phone:r.phone,router:r.router,date:r.date,reason:r.reason,notes:r.notes,
+const fromDb=r=>({id:r.id,assignedTo:r.assigned_to||null,name:r.name,tz:r.tz,cid:r.cid,phone:r.phone,router:r.router,date:r.date,reason:r.reason,notes:r.notes,
   method:r.method||'',slot:r.slot||'',status:r.status,claimedBy:r.claimed_by,tries:r.tries,log:Array.isArray(r.log)?r.log:[],created:Date.parse(r.created_at)});
 function upsert(r){const x=fromDb(r),i=items.findIndex(o=>o.id===x.id);if(i<0)items.push(x);else items[i]=x;return x;}
 function fail(e){console.error(e);if(!navigator.onLine)return toast('אין חיבור לאינטרנט');
   const c=e&&e.code,m=(e&&e.message)||'';
   toast(c==='42501'||/permission|row-level/i.test(m)?'אין הרשאה לשמור ('+c+')':c==='23514'?'הפרטים לא תקינים – בדקו ת״ז וטלפון':c==='PGRST202'||c==='42883'?'חסרה פונקציה במסד הנתונים ('+c+')':'שגיאה: '+(m||c||'לא ידועה').slice(0,90));}
 async function load(){const {data,error}=await sb.from('replacements').select('*').order('date');if(error)return fail(error);items=data.map(fromDb);refresh();}
+/* team list for assigning; each rep keeps their own row up to date */
+function saveProfile(){if(user&&rep)sb.from('profiles').upsert({id:user.id,name:rep,email:(user.email||'').toLowerCase(),updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn('profile',error);});}
+/* a notification tap opens the app with ?open=<id> (or messages an open app) */
+let pendingOpen=new URLSearchParams(location.search).get('open');
+if(pendingOpen)history.replaceState(null,'',location.pathname+'#list');
+function openPending(){const id=pendingOpen;pendingOpen=null;if(id&&items.some(i=>i.id===id))open('detail',id);}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open){pendingOpen=e.data.open;if(entered)openPending();}});
 async function update(id,patch,a){const {data,error}=await sb.rpc('g1_update',{p_id:id,p_patch:patch,p_entry:{a,by:who()}});
   if(error){fail(error);return null;}if(!data||!data.id){toast('ההחלפה כבר לא קיימת');items=items.filter(i=>i.id!==id);refresh();return null;}return upsert(data);}
 function live(){if(channel)sb.removeChannel(channel);
@@ -418,7 +436,7 @@ async function onSession(session){
   enter();
 }
 function showLogin(step){$$('.view').forEach(s=>s.hidden=s.id!=='v-login');$('#fab').hidden=true;loginStep(step);}
-function enter(){entered=true;sb.rpc('is_manager').then(({data})=>{isManager=data===true;$('#dashBtn').hidden=!isManager;});renderHello();history.replaceState({v:'list'},'','#list');show('list');load();live();}
+function enter(){entered=true;saveProfile();setupPush();sb.rpc('is_manager').then(({data})=>{isManager=data===true;$('#dashBtn').hidden=!isManager;});renderHello();history.replaceState({v:'list'},'','#list');show('list');load().then(openPending);live();}
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>onSession(session),0);});
 
 /* ---------- list ---------- */
@@ -456,7 +474,7 @@ $('#list').addEventListener('click',e=>{const c=e.target.closest('[data-call]');
 $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'){const it=e.target.closest('.it');if(it)open('detail',it.dataset.id);}});
 $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;$('#q').value='';renderList();}));
 $('#q').addEventListener('input',renderList);
-function claim(id){const x=items.find(i=>i.id===id);if(x&&!x.claimedBy)update(id,{claimed_by:who()},'התחיל/ה טיפול').then(refresh);}
+function claim(id){const x=items.find(i=>i.id===id);if(x&&!x.claimedBy)update(id,{claimed_by:who(),assigned_to:user.id},'התחיל/ה טיפול').then(refresh);}
 
 /* ---------- form ---------- */
 let editing=null,fRouter='',fReason='',fMethod='',fSlot='';
@@ -489,8 +507,8 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();
   const btn=$('#fSave');busy(btn,true);
   if(editing){const x=items.find(i=>i.id===editing);const moved=x&&x.date!==v.date;
     const r=await update(editing,v,moved?'המועד עודכן ל'+fmtFull(v.date):'הפרטים עודכנו');busy(btn,false);if(!r)return;back();toast('השינויים נשמרו');}
-  else{const {data,error}=await sb.from('replacements').insert({...v,log:[{t:Date.now(),a:'נפתחה החלפה',by:who()}]}).select().single();busy(btn,false);
-    if(error)return fail(error);upsert(data);tab=dayDiff(v.date)<=0?'due':'soon';back();
+  else{const {data,error}=await sb.from('replacements').insert({...v,log:[{t:Date.now(),a:'נפתחה החלפה',by:who(),uid:user.id}]}).select().single();busy(btn,false);
+    if(error)return fail(error);upsert(data);if(dayDiff(v.date)<=0)notify('new_today',data.id);tab=dayDiff(v.date)<=0?'due':'soon';back();
     toast('נשמר · נציג יחזור ל'+v.name.split(' ')[0]+' '+(dayDiff(v.date)===1?'מחר':'ב'+fmtFull(v.date)));}
 });
 
@@ -498,13 +516,14 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();
 let cur=null;
 function renderDetail(){
   const x=items.find(i=>i.id===cur);if(!x){$('#detail').innerHTML='<div class="empty"><b>ההחלפה לא נמצאה</b>ייתכן שנמחקה על ידי נציג אחר</div>';return;}
-  const [st,cls]=STATUS[x.status]||STATUS.pending,dd=dayDiff(x.date),late=x.status!=='done'&&dd<0,mine=x.claimedBy&&x.claimedBy===rep;
+  const [st,cls]=STATUS[x.status]||STATUS.pending,dd=dayDiff(x.date),late=x.status!=='done'&&dd<0,mine=(x.assignedTo&&user&&x.assignedTo===user.id)||(x.claimedBy&&x.claimedBy===rep);
   $('#detail').innerHTML=`
   <div class="hero"><span class="av" style="background:${avColor(x.name)}">${esc(initials(x.name))}</span><h2>${esc(x.name)}</h2>
     <div class="pills"><span class="pl ${cls}">${st}${x.tries>1&&x.status==='noanswer'?' ×'+x.tries:''}</span>${late?`<span class="pl bad">באיחור ${-dd} ימים</span>`:''}<span class="pl">${fmtDay(x.date)}</span></div>
     ${x.status!=='done'?`<div class="acts"><a class="btn ok" href="tel:${esc(x.phone)}" id="dCall">${PHONE}התקשרות</a><button class="btn ghost" id="dDone" type="button">הנתב הותקן</button></div>`:''}
   </div>
   ${x.status!=='done'&&x.claimedBy?`<div class="claim${mine?' mine':''}"><span>${mine?'את/ה מטפל/ת בלקוח הזה':'בטיפול של '+esc(x.claimedBy)}</span>${mine?`<button type="button" id="dRelease">שחרור</button>`:''}</div>`:''}
+  ${x.status!=='done'&&isManager?`<button class="btn ghost sm" id="dAssign" type="button" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>${x.claimedBy?'שיוך לנציג אחר':'שיוך לנציג'}</button>`:''}
   ${x.status!=='done'?`<div class="acts" style="margin:0 0 12px"><button class="btn ghost sm" id="dNo" type="button">לא ענה</button><button class="btn ghost sm" id="dMove" type="button">דחיית מועד</button></div>`:''}
   <div class="card"><h3>פרטי הלקוח</h3>
     <button class="kv" type="button" data-copy="${esc(x.tz)}"><span>תעודת זהות</span><b class="ltr">${esc(x.tz)}</b>${COPY}</button>
@@ -524,11 +543,12 @@ function renderDetail(){
   <button class="btn danger sm" id="dDel" type="button">מחיקת ההחלפה</button>`;
   const act=(btn,patch,a,msg)=>{busy(btn,true);update(x.id,patch,a).then(r=>{busy(btn,false);if(r){refresh();if(msg)toast(msg);}});};
   const on=(id,fn)=>{const b=$('#'+id);if(b)b.onclick=()=>fn(b);};
-  on('dCall',()=>{if(!x.claimedBy)update(x.id,{claimed_by:who()},'התחיל/ה טיפול').then(refresh);});
+  on('dCall',()=>{if(!x.claimedBy)update(x.id,{claimed_by:who(),assigned_to:user.id},'התחיל/ה טיפול').then(refresh);});
   on('dDone',()=>sheet(`<h3>הנתב הותקן?</h3><p>${esc(x.name)} יעבור לרשימת ״הושלמו״.</p><button class="btn ok" id="sY" type="button">כן, הותקן בהצלחה</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
-    $('#sY').onclick=()=>{closeSheet();act(null,{status:'done',claimed_by:''},'הנתב הותקן עם הלקוח','מעולה! ההחלפה הושלמה');};$('#sN').onclick=closeSheet;}));
-  on('dNo',b=>act(b,{status:'noanswer',tries_inc:1,...(x.claimedBy?{}:{claimed_by:who()})},'ניסיון שיחה – לא ענה'));
-  on('dRelease',b=>act(b,{claimed_by:''},'שחרר/ה את הטיפול'));
+    $('#sY').onclick=()=>{closeSheet();act(null,{status:'done',claimed_by:'',assigned_to:''},'הנתב הותקן עם הלקוח','מעולה! ההחלפה הושלמה');};$('#sN').onclick=closeSheet;}));
+  on('dNo',b=>act(b,{status:'noanswer',tries_inc:1,...(x.claimedBy?{}:{claimed_by:who(),assigned_to:user.id})},'ניסיון שיחה – לא ענה'));
+  on('dRelease',b=>act(b,{claimed_by:'',assigned_to:''},'שחרר/ה את הטיפול'));
+  on('dAssign',()=>assignSheet(x));
   on('dReopen',b=>act(b,{status:'pending'},'ההחלפה נפתחה מחדש'));
   on('dMove',()=>sheet(`<h3>דחיית מועד</h3><p>מתי לחזור ל${esc(x.name.split(' ')[0])}?</p>
     <div class="chips" style="margin-bottom:10px"><button class="chip" type="button" data-d="1">מחר</button><button class="chip" type="button" data-d="2">בעוד יומיים</button><button class="chip" type="button" data-d="7">בעוד שבוע</button></div>
@@ -592,6 +612,56 @@ $('#v-dash').addEventListener('click',e=>{const r=e.target.closest('.row[data-id
 /* keep "x minutes ago" fresh while the dashboard is open */
 setInterval(()=>{if(!$('#v-dash').hidden&&!document.hidden)renderDash();},60000);
 
+/* ---------- assigning (managers) ---------- */
+function notify(type,id){sb.functions.invoke('Notify',{body:{type,id}}).then(({error})=>{if(error)console.warn('notify',error);});}
+async function assignSheet(x){
+  const {data,error}=await sb.from('profiles').select('id,name,email').order('name');if(error)return fail(error);
+  const reps=data||[];
+  sheet(`<h3>שיוך ${esc(x.name.split(' ')[0])} לנציג</h3><p>הנציג יקבל התראה לטלפון.</p>
+    <div class="card reps" style="max-height:50vh;overflow-y:auto">${reps.length?reps.map(r=>`<button class="row${x.assignedTo===r.id?' on':''}" type="button" data-u="${r.id}" data-n="${esc(r.name)}"><span class="av" style="background:${avColor(r.name)}">${esc(initials(r.name))}</span><span class="mid"><b>${esc(r.name)}</b><small class="ltr">${esc(r.email)}</small></span></button>`).join(''):'<div class="dempty">עדיין אין נציגים ברשימה. נציג מופיע כאן אחרי שנכנס לאפליקציה.</div>'}</div>
+    <button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
+    $('#sN').onclick=closeSheet;
+    $$('#sheet [data-u]').forEach(b=>b.onclick=async()=>{const u=b.dataset.u,n=b.dataset.n;closeSheet();
+      if(x.assignedTo===u)return;
+      const r=await update(x.id,{claimed_by:n,assigned_to:u},'שויך ל'+n);if(!r)return;refresh();
+      if(u!==user.id)notify('assigned',x.id);toast('שויך ל'+n);});});
+}
+
+/* ---------- push notifications ---------- */
+const VAPID='BBLpRpHJewTDS162WJRaYROr5aOYkE0dJcQqA2yAmnBM8cIpb_VORV1Ro4eh2tYf39uDkP79ONWQh1Ln-ihES-Y';
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)));};
+const pushStore={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
+async function currentSub(){if(!pushOK)return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription();}
+async function saveSub(sub){const j=sub.toJSON();const {error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,user_id:user.id,p256dh:j.keys.p256dh,auth:j.keys.auth});if(error)throw error;}
+async function enablePush(){
+  if(!pushOK){toast(isIOS&&!standalone?'פתחו את Group One מהאייקון במסך הבית כדי להפעיל התראות':'הדפדפן הזה לא תומך בהתראות');return;}
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('ההתראות חסומות – אפשר לאשר אותן בהגדרות הטלפון');renderPush();return;}
+    const reg=await navigator.serviceWorker.ready;
+    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    await saveSub(sub);toast('ההתראות הופעלו ✓');
+  }catch(e){console.error(e);toast('לא הצלחנו להפעיל התראות – נסו שוב');}
+  renderPush();
+}
+async function renderPush(){
+  let state,on=false,canAsk=false;
+  if(!pushOK)state=isIOS&&!standalone?'זמין רק כשפותחים מהאייקון במסך הבית':'לא נתמך בדפדפן הזה';
+  else if(Notification.permission==='denied')state='חסומות בהגדרות הטלפון';
+  else{const sub=await currentSub().catch(()=>null);on=!!sub&&Notification.permission==='granted';state=on?'פועלות ✓':'כבויות';canAsk=!on;}
+  $('#nState').textContent=state;$('#nOn').hidden=!canAsk;$('#nTest').hidden=!on;
+  $('#nBanner').hidden=!(canAsk&&pushStore.get('g1.nbanner')!=='no');
+}
+/* on login: refresh this phone's subscription (it can change) and show the right buttons */
+async function setupPush(){try{const sub=await currentSub();if(sub&&Notification.permission==='granted')await saveSub(sub);}catch(e){console.warn('push',e);}renderPush();}
+$('#nOn').onclick=enablePush;$('#nBannerOn').onclick=enablePush;
+$('#nBannerX').onclick=()=>{pushStore.set('g1.nbanner','no');$('#nBanner').hidden=true;};
+$('#nTest').onclick=async()=>{const {data,error}=await sb.functions.invoke('Notify',{body:{type:'test'}});
+  if(error||!data||!data.sent){console.warn(error,data);toast('ההתראה לא נשלחה – בדקו את ההגדרות');}else toast('נשלחה התראת בדיקה');};
+
 /* ---------- sheet ---------- */
 function sheet(html,bind){$('#sheetBody').innerHTML=html;const s=$('#scrim');s.hidden=false;requestAnimationFrame(()=>{s.classList.add('show');$('#sheet').classList.add('show');});if(bind)bind();}
 function closeSheet(){$('#scrim').classList.remove('show');$('#sheet').classList.remove('show');setTimeout(()=>{if(!$('#sheet').classList.contains('show'))$('#scrim').hidden=true;},250);}
@@ -621,7 +691,7 @@ $('#fab').onclick=()=>open('form');
 /* ---------- settings ---------- */
 let repT=0;
 $('#iRep').addEventListener('input',e=>{const v=e.target.value.trim();if(v.length<2)return;rep=v;renderHello();clearTimeout(repT);
-  repT=setTimeout(()=>sb.auth.updateUser({data:{name:v}}).then(({error})=>error?fail(error):toast('השם נשמר')),700);});
+  repT=setTimeout(()=>sb.auth.updateUser({data:{name:v}}).then(({error})=>{if(error)return fail(error);saveProfile();toast('השם נשמר');}),700);});
 $('#logout').onclick=()=>sheet(`<h3>להתנתק?</h3><p>כדי להיכנס שוב תקבלו קוד חדש למייל.</p><button class="btn" id="sY" type="button">התנתקות</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
   $('#sY').onclick=async()=>{closeSheet();await sb.auth.signOut();};$('#sN').onclick=closeSheet;});
 

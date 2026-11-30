@@ -70,6 +70,7 @@ create policy "team only" on public.replacements
   for all to authenticated using (public.is_member()) with check (public.is_member());
 
 -- One action = one atomic update + one log line, so two reps never overwrite each other's log.
+-- (group-one-notify.sql replaces this with a version that also handles assigned_to.)
 create or replace function public.g1_update(p_id uuid, p_patch jsonb, p_entry jsonb)
 returns public.replacements
 language plpgsql security invoker set search_path = public as $$

@@ -43,6 +43,17 @@ alter table public.replacements add constraint replacements_valid check (
   and length(btrim(router)) > 0
 );
 
+-- How the equipment reaches the client. Delivery needs a 2-hour window; the other ways have none.
+-- '' is allowed only for replacements saved before this field existed.
+alter table public.replacements add column if not exists method text not null default '';
+alter table public.replacements add column if not exists slot   text not null default '';
+alter table public.replacements drop constraint if exists replacements_method;
+alter table public.replacements add constraint replacements_method check (
+  method in ('', 'משלוח', 'חנות בזק', 'פלאפון', 'משווק חיצוני')
+  and slot in ('', '08-10', '10-12', '12-14', '14-16', '16-18', '18-20')
+  and (method = 'משלוח') = (slot <> '')
+);
+
 alter table public.replacements enable row level security;
 drop policy if exists "team only" on public.replacements;
 create policy "team only" on public.replacements
@@ -60,6 +71,8 @@ begin
     cid        = coalesce(p_patch ->> 'cid', t.cid),
     phone      = coalesce(p_patch ->> 'phone', t.phone),
     router     = coalesce(p_patch ->> 'router', t.router),
+    method     = coalesce(p_patch ->> 'method', t.method),
+    slot       = coalesce(p_patch ->> 'slot', t.slot),
     date       = coalesce((p_patch ->> 'date')::date, t.date),
     reason     = coalesce(p_patch ->> 'reason', t.reason),
     notes      = coalesce(p_patch ->> 'notes', t.notes),

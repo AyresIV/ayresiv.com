@@ -107,6 +107,9 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
 .fld.err .chips .chip{border-color:var(--bad)}
 .csub{font-size:12px;font-weight:600;color:var(--mute);margin:2px 2px 6px}
 .chips+.csub{margin-top:12px}
+.chips.slots{display:grid;grid-template-columns:repeat(3,1fr)}
+.chips.slots .chip{direction:ltr;font-variant-numeric:tabular-nums;padding:0}
+.it .mid small.how{color:var(--acc);font-weight:600;margin-top:1px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{width:100%;height:54px;border-radius:16px;background:var(--acc);color:var(--onAcc);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,filter .2s}
 .btn:active{transform:scale(.98)}
@@ -223,9 +226,11 @@ input[type=date].in::-webkit-date-and-time-value{text-align:right;margin:0}
     </div>
     <div class="fld" data-f="phone"><label for="iPhone">טלפון ליצירת קשר</label><input class="in ltr" id="iPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="off" placeholder="050-0000000"><div class="msg">מספר טלפון לא תקין</div></div>
     <div class="fld" data-f="router"><label>סוג הנתב</label><div class="csub">נתבים</div><div class="chips" id="cRouter"></div><div class="csub">Mesh</div><div class="chips" id="cMesh"></div><div class="msg">יש לבחור סוג נתב</div></div>
+    <div class="fld" data-f="method"><label>אופן קבלת הציוד</label><div class="chips" id="cMethod"></div><div class="msg">יש לבחור איך הלקוח מקבל את הציוד</div></div>
     <div class="fld" data-f="date"><label for="iDate">תאריך מסירה / החלפה</label>
       <div class="chips" id="cDate" style="margin-bottom:8px"><button class="chip" type="button" data-d="1">מחר</button><button class="chip" type="button" data-d="2">בעוד יומיים</button><button class="chip" type="button" data-d="7">בעוד שבוע</button></div>
       <input class="in" id="iDate" type="date"><div class="msg">יש לבחור תאריך</div></div>
+    <div class="fld" data-f="slot" id="slotFld" hidden><label>חלון זמן למשלוח</label><div class="chips slots" id="cSlot"></div><div class="msg">יש לבחור חלון זמן</div></div>
     <div class="fld" data-f="reason"><label>סיבת ההחלפה <em>(לא חובה)</em></label><div class="chips" id="cReason"></div></div>
     <div class="fld"><label for="iNotes">הערות <em>(לא חובה)</em></label><textarea class="in" id="iNotes" placeholder="למשל: הלקוח זמין רק אחרי 17:00"></textarea></div>
     <div class="stick"><button class="btn" type="submit" id="fSave">שמירה</button></div>
@@ -272,6 +277,13 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const SB_URL='https://snaybomekiisayqeasxe.supabase.co',SB_KEY='sb_publishable_NTAJxk2TTYeuUqMAjh8u0g_zzWkWuY2';
 const ROUTERS=['Be Router','Be Fiber','Be Fiber Wifi 7','Be Multi Fiber'];
 const MESH=['Be Mesh','Mesh Fiber','Mesh Fiber Wifi 7','Mesh Multi Fiber'];
+const DELIVERY='משלוח',METHODS=[DELIVERY,'חנות בזק','פלאפון','משווק חיצוני'];
+const SLOTS=['08-10','10-12','12-14','14-16','16-18','18-20'];
+const slotHtml=s=>s?`<span class="ltr">${esc(s)}</span>`:'';
+const howHtml=x=>x.method?esc(x.method)+(x.slot?' · '+slotHtml(x.slot):''):'';
+/* slot chips for a container; get/set hold the chosen window */
+function slotChips(el,get,set){el.innerHTML=SLOTS.map(s=>`<button class="chip${get()===s?' on':''}" type="button" data-s="${s}">${s}</button>`).join('');
+  [...el.children].forEach(b=>b.onclick=()=>{set(b.dataset.s);const f=el.closest('.fld');if(f)f.classList.remove('err');slotChips(el,get,set);});}
 const REASONS=['תקלה בנתב','שדרוג','בקשת הלקוח','מעבר דירה'];
 const STATUS={pending:['ממתין לשיחה','acc'],noanswer:['לא ענה','warn'],done:['הותקן','ok']};
 
@@ -299,7 +311,7 @@ if(!window.supabase){document.body.innerHTML='<p style="padding:40px;text-align:
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 let user=null,rep='',items=[],channel=null;
 const fromDb=r=>({id:r.id,name:r.name,tz:r.tz,cid:r.cid,phone:r.phone,router:r.router,date:r.date,reason:r.reason,notes:r.notes,
-  status:r.status,claimedBy:r.claimed_by,tries:r.tries,log:Array.isArray(r.log)?r.log:[],created:Date.parse(r.created_at)});
+  method:r.method||'',slot:r.slot||'',status:r.status,claimedBy:r.claimed_by,tries:r.tries,log:Array.isArray(r.log)?r.log:[],created:Date.parse(r.created_at)});
 function upsert(r){const x=fromDb(r),i=items.findIndex(o=>o.id===x.id);if(i<0)items.push(x);else items[i]=x;return x;}
 function fail(e){console.error(e);if(!navigator.onLine)return toast('אין חיבור לאינטרנט');
   const c=e&&e.code,m=(e&&e.message)||'';
@@ -377,7 +389,7 @@ function renderList(){
   let rows=q?items:tab==='due'?due:tab==='soon'?soon:items.filter(x=>x.status==='done');
   if(q)rows=rows.filter(x=>x.name.toLowerCase().includes(q)||(qd&&(x.tz.includes(qd)||x.cid.includes(qd)||cleanPhone(x.phone).includes(qd))));
   const done=!q&&tab==='done',lastT=x=>x.log.length?x.log[x.log.length-1].t:x.created;
-  rows=[...rows].sort((a,b)=>done?(lastT(b)-lastT(a)):(a.date.localeCompare(b.date)||a.created-b.created));
+  rows=[...rows].sort((a,b)=>done?(lastT(b)-lastT(a)):(a.date.localeCompare(b.date)||(a.slot||'99').localeCompare(b.slot||'99')||a.created-b.created));
   if(!rows.length){$('#list').innerHTML=q?`<div class="empty"><b>לא נמצאו לקוחות</b>נסו לחפש לפי שם, ת״ז או מספר מנוי</div>`:
     tab==='due'?`<div class="empty"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><b>אין שיחות לטיפול היום</b>כל ההחלפות של היום טופלו</div>`:
     `<div class="empty"><b>אין כאן עדיין החלפות</b>לחצו על ״החלפה חדשה״ כדי להוסיף לקוח</div>`;return;}
@@ -388,7 +400,7 @@ function renderList(){
       html+=`<div class="grp${g==='late'?' bad':''}"><span>${g==='late'?'באיחור – היה צריך לחזור':fmtDay(x.date)}</span><span>${n}</span></div>`;}
     const [st,cls]=STATUS[x.status]||STATUS.pending,late=x.status!=='done'&&dayDiff(x.date)<0;
     html+=`<div class="it" role="button" tabindex="0" data-id="${x.id}"><span class="av" style="background:${avColor(x.name)}">${esc(initials(x.name))}</span>
-      <span class="mid"><b>${esc(x.name)}</b><small>${esc(x.router)} · מנוי <span class="ltr">${esc(x.cid)}</span>${q||done?' · '+fmtDay(x.date):''}</small>
+      <span class="mid"><b>${esc(x.name)}</b><small>${esc(x.router)} · מנוי <span class="ltr">${esc(x.cid)}</span>${q||done?' · '+fmtDay(x.date):''}</small>${x.method?`<small class="how">${howHtml(x)}</small>`:''}
       <span class="pills"><span class="pl ${cls}">${st}${x.status==='noanswer'&&x.tries>1?' ×'+x.tries:''}</span>${late?`<span class="pl bad">באיחור ${-dayDiff(x.date)} ימים</span>`:''}${x.claimedBy&&x.status!=='done'?`<span class="pl">בטיפול: ${esc(x.claimedBy)}</span>`:''}</span></span>
       ${x.status!=='done'?`<a class="call" href="tel:${cleanPhone(x.phone)}" data-call="${x.id}" aria-label="התקשרות ל${esc(x.name)}">${PHONE}</a>`:''}</div>`;
   }
@@ -401,7 +413,9 @@ $('#q').addEventListener('input',renderList);
 function claim(id){const x=items.find(i=>i.id===id);if(x&&!x.claimedBy)update(id,{claimed_by:who()},'התחיל/ה טיפול').then(refresh);}
 
 /* ---------- form ---------- */
-let editing=null,fRouter='',fReason='';
+let editing=null,fRouter='',fReason='',fMethod='',fSlot='';
+function renderMethod(){chips($('#cMethod'),METHODS,()=>fMethod,v=>{fMethod=v;if(v!==DELIVERY)fSlot='';renderSlot();});}
+function renderSlot(){const on=fMethod===DELIVERY;$('#slotFld').hidden=!on;if(on)slotChips($('#cSlot'),()=>fSlot,v=>fSlot=v);}
 /* router + mesh share one choice: picking in either group clears the other */
 function renderRouters(){const set=v=>{fRouter=v;renderRouters();};chips($('#cRouter'),ROUTERS,()=>fRouter,set);chips($('#cMesh'),MESH,()=>fRouter,set);}
 function chips(el,list,get,set){el.innerHTML=list.map(v=>`<button class="chip${get()===v?' on':''}" type="button">${esc(v)}</button>`).join('');
@@ -410,6 +424,7 @@ function fillForm(x){
   editing=x?x.id:null;$('#fTitle').textContent=x?'עריכת החלפה':'החלפת נתב חדשה';$('#fSave').textContent=x?'שמירת שינויים':'שמירה';
   $('#iName').value=x?x.name:'';$('#iTz').value=x?x.tz:'';$('#iCid').value=x?x.cid:'';$('#iPhone').value=x?fmtPhone(x.phone):'';
   $('#iDate').value=x?x.date:'';$('#iDate').min=x?'':today();$('#iNotes').value=x?x.notes:'';fRouter=x?x.router:'';fReason=x?x.reason:'';
+  fMethod=x?x.method:'';fSlot=x?x.slot:'';renderMethod();renderSlot();
   renderRouters();chips($('#cReason'),REASONS,()=>fReason,v=>fReason=v);syncDateChips();
   $$('#f .fld').forEach(f=>f.classList.remove('err'));
 }
@@ -421,10 +436,10 @@ $('#iTz').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/
 $('#iCid').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,''));
 $('#f').addEventListener('submit',async e=>{e.preventDefault();
   const v={name:$('#iName').value.trim(),tz:$('#iTz').value.trim(),cid:$('#iCid').value.trim(),phone:cleanPhone($('#iPhone').value),date:$('#iDate').value};
-  const bad=[];if(v.name.length<2)bad.push('name');if(!validTz(v.tz))bad.push('tz');if(!v.cid)bad.push('cid');if(!validPhone(v.phone))bad.push('phone');if(!fRouter)bad.push('router');if(!v.date)bad.push('date');
+  const bad=[];if(v.name.length<2)bad.push('name');if(!validTz(v.tz))bad.push('tz');if(!v.cid)bad.push('cid');if(!validPhone(v.phone))bad.push('phone');if(!fRouter)bad.push('router');if(!fMethod)bad.push('method');if(!v.date)bad.push('date');if(fMethod===DELIVERY&&!fSlot)bad.push('slot');
   $$('#f .fld').forEach(f=>f.classList.toggle('err',bad.includes(f.dataset.f)));
   if(bad.length){const f=$(`#f .fld[data-f="${bad[0]}"]`);f.scrollIntoView({block:'center',behavior:'smooth'});const i=f.querySelector('input');if(i)i.focus({preventScroll:true});return;}
-  v.tz=v.tz.padStart(9,'0');Object.assign(v,{router:fRouter,reason:fReason,notes:$('#iNotes').value.trim()});
+  v.tz=v.tz.padStart(9,'0');Object.assign(v,{router:fRouter,method:fMethod,slot:fMethod===DELIVERY?fSlot:'',reason:fReason,notes:$('#iNotes').value.trim()});
   const btn=$('#fSave');busy(btn,true);
   if(editing){const x=items.find(i=>i.id===editing);const moved=x&&x.date!==v.date;
     const r=await update(editing,v,moved?'המועד עודכן ל'+fmtFull(v.date):'הפרטים עודכנו');busy(btn,false);if(!r)return;back();toast('השינויים נשמרו');}
@@ -452,7 +467,9 @@ function renderDetail(){
   </div>
   <div class="card"><h3>הנתב</h3>
     <div class="kv"><span>סוג הנתב</span><b>${esc(x.router)}</b></div>
+    ${x.method?`<div class="kv"><span>אופן קבלה</span><b>${esc(x.method)}</b></div>`:''}
     <div class="kv"><span>מועד מסירה</span><b>${fmtFull(x.date)}</b></div>
+    ${x.slot?`<div class="kv"><span>חלון זמן</span><b>${slotHtml(x.slot)}</b></div>`:''}
     ${x.reason?`<div class="kv"><span>סיבה</span><b>${esc(x.reason)}</b></div>`:''}
     ${x.notes?`<div class="kv"><span>הערות</span><b>${esc(x.notes)}</b></div>`:''}
   </div>
@@ -469,9 +486,15 @@ function renderDetail(){
   on('dReopen',b=>act(b,{status:'pending'},'ההחלפה נפתחה מחדש'));
   on('dMove',()=>sheet(`<h3>דחיית מועד</h3><p>מתי לחזור ל${esc(x.name.split(' ')[0])}?</p>
     <div class="chips" style="margin-bottom:10px"><button class="chip" type="button" data-d="1">מחר</button><button class="chip" type="button" data-d="2">בעוד יומיים</button><button class="chip" type="button" data-d="7">בעוד שבוע</button></div>
-    <div class="fld"><input class="in" id="sDate" type="date" min="${today()}"></div><button class="btn" id="sOk" type="button">עדכון המועד</button>`,()=>{
+    <div class="fld"><input class="in" id="sDate" type="date" min="${today()}"></div>
+    ${x.method===DELIVERY?`<div class="fld" id="sSlotFld"><label>חלון זמן למשלוח</label><div class="chips slots" id="sSlot"></div><div class="msg">יש לבחור חלון זמן</div></div>`:''}
+    <button class="btn" id="sOk" type="button">עדכון המועד</button>`,()=>{
+    let ns=x.slot;if(x.method===DELIVERY)slotChips($('#sSlot'),()=>ns,v=>ns=v);
     $$('#sheet [data-d]').forEach(c=>c.onclick=()=>{$('#sDate').value=addDays(+c.dataset.d);$$('#sheet [data-d]').forEach(o=>o.classList.toggle('on',o===c));});
-    $('#sOk').onclick=()=>{const d=$('#sDate').value;if(!d){$('#sDate').focus();return;}closeSheet();act(null,{date:d,status:'pending'},'המועד נדחה ל'+fmtFull(d),'המועד עודכן ל'+fmtDay(d));};}));
+    $('#sOk').onclick=()=>{const d=$('#sDate').value;if(!d){$('#sDate').focus();return;}
+      if(x.method===DELIVERY&&!ns){$('#sSlotFld').classList.add('err');return;}
+      const patch={date:d,status:'pending'};if(x.method===DELIVERY)patch.slot=ns;
+      closeSheet();act(null,patch,'המועד נדחה ל'+fmtFull(d)+(x.method===DELIVERY?' · '+ns:''),'המועד עודכן ל'+fmtDay(d));};}));
   on('dDel',()=>sheet(`<h3>למחוק את ההחלפה?</h3><p>הפרטים של ${esc(x.name)} יימחקו אצל כל הנציגים ולא יהיה אפשר לשחזר אותם.</p><button class="btn" style="background:var(--bad)" id="sY" type="button">מחיקה</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
     $('#sY').onclick=async()=>{closeSheet();const {error}=await sb.from('replacements').delete().eq('id',x.id);if(error)return fail(error);
       items=items.filter(i=>i.id!==x.id);back();toast('ההחלפה נמחקה');};$('#sN').onclick=closeSheet;}));

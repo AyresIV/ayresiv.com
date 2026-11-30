@@ -500,10 +500,26 @@ function renderToday(){
   const due=items.filter(isDue),open0=due.filter(x=>dayDiff(x.date)===0).length,late=due.filter(x=>dayDiff(x.date)<0).length;
   const week=items.filter(x=>isSoon(x)&&dayDiff(x.date)<=7).length;
   const doneToday=items.filter(x=>x.status==='done'&&x.log.some(l=>l.a.startsWith('הנתב הותקן')&&iso(new Date(l.t))===today())).length;
-  $('#tq').innerHTML=open0?`<b>${open0}</b>${open0===1?'לקוח לחזור היום':'לקוחות לחזור היום'}`:(doneToday?'סיימתם את היום':'אין שיחות להיום');
-  const total=open0+doneToday,pct=total?Math.round(doneToday/total*100):(late?0:100);
+  /* the earliest upcoming client, for days with nothing left today */
+  const next=items.filter(isSoon).sort((a,b)=>a.date.localeCompare(b.date)||(a.slot||'99').localeCompare(b.slot||'99'))[0];
+  const nextTxt=next?`${fmtDay(next.date)}${next.slot?' · '+next.slot.replace('-','–'):''}`:'';
+  const plural=(n,one,many)=>n===1?one:many;
+  let head;
+  if(open0)head=`<b>${open0}</b>${plural(open0,'לקוח לחזור היום','לקוחות לחזור היום')}`;
+  else if(late)head=`<b>${late}</b>${plural(late,'לקוח באיחור','לקוחות באיחור')}`;
+  else if(doneToday)head='כל לקוחות היום טופלו';
+  else if(next)head=`הלקוח הבא ${dayDiff(next.date)===1?'מחר':'ב'+fmtDay(next.date)}`;
+  else head='אין לקוחות פתוחים';
+  $('#tq').innerHTML=head;
+  /* the line fills with today's progress; empty when today had nothing */
+  const total=open0+doneToday,pct=total?Math.round(doneToday/total*100):0;
   $('#tProg').style.width=pct+'%';$('#tBar').setAttribute('aria-valuenow',pct);
-  $('#tMeta').innerHTML=`<span><b>${doneToday}</b> הותקנו היום</span>${late?`<button class="late" type="button" data-tab="due">${late} באיחור</button>`:''}<span><b>${week}</b> ב-7 הימים הקרובים</span>`;
+  const meta=[];
+  if(doneToday||open0)meta.push(`<span><b>${doneToday}</b> ${plural(doneToday,'הותקן היום','הותקנו היום')}</span>`);
+  if(late&&open0)meta.push(`<button class="late" type="button" data-tab="due">${late} באיחור</button>`);
+  if(!open0&&next)meta.push(`<span>הבא בתור: <b>${esc(next.name)}</b> · ${nextTxt}</span>`);
+  if(week)meta.push(`<span><b>${week}</b> ב-7 הימים הקרובים</span>`);
+  $('#tMeta').innerHTML=meta.join('');
   const l=$('#tMeta .late');if(l)l.onclick=()=>{tab='due';$('#q').value='';renderList();};
 }
 function renderList(){

@@ -194,6 +194,11 @@ body.wide .wrap{max-width:1040px}
 .nacts:empty,.nacts:not(:has(button:not([hidden]))){display:none}
 .reps .row.on{background:var(--accSoft)}
 .reps .row.on b{color:var(--acc)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px var(--okSoft)}
+.dot.today{background:var(--warn)}
+.load{font-size:12px;font-weight:600;color:var(--mute);background:var(--card2);border-radius:20px;padding:2px 9px;white-space:nowrap;flex:none}
+.load.busy{color:var(--acc);background:var(--accSoft)}
 .note{font-size:12.5px;color:var(--mute);text-align:center;margin-top:16px}
 .view{animation:in .22s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
@@ -291,6 +296,7 @@ body.wide .wrap{max-width:1040px}
     <h1>לוח בקרה</h1>
   </div>
   <div class="tabs" id="dPeriod"><button class="tab on" data-p="today" type="button">היום</button><button class="tab" data-p="week" type="button">7 ימים</button><button class="tab" data-p="month" type="button">30 יום</button></div>
+  <div class="card"><h3>הצוות <em class="h3n" id="dTeamN"></em></h3><div id="dTeam"></div></div>
   <div class="kpis" id="dKpi"></div>
   <div class="dgrid">
     <div class="card"><h3>ביצועי נציגים</h3><div id="dReps"></div></div>
@@ -375,7 +381,7 @@ function fail(e){console.error(e);if(!navigator.onLine)return toast('אין חי
   toast(c==='42501'||/permission|row-level/i.test(m)?'אין הרשאה לשמור ('+c+')':c==='23514'?'הפרטים לא תקינים – בדקו ת״ז וטלפון':c==='PGRST202'||c==='42883'?'חסרה פונקציה במסד הנתונים ('+c+')':'שגיאה: '+(m||c||'לא ידועה').slice(0,90));}
 async function load(){const {data,error}=await sb.from('replacements').select('*').order('date');if(error)return fail(error);items=data.map(fromDb);refresh();}
 /* team list for assigning; each rep keeps their own row up to date */
-function saveProfile(){if(user&&rep)sb.from('profiles').upsert({id:user.id,name:rep,email:(user.email||'').toLowerCase(),updated_at:new Date().toISOString()}).then(({error})=>{if(error)console.warn('profile',error);});}
+function saveProfile(){if(user&&rep)sb.from('profiles').upsert({id:user.id,name:rep,email:(user.email||'').toLowerCase(),updated_at:new Date().toISOString(),last_seen:new Date().toISOString()}).then(({error})=>{if(error)console.warn('profile',error);});}
 /* a notification tap opens the app with ?open=<id> (or messages an open app) */
 let pendingOpen=new URLSearchParams(location.search).get('open');
 if(pendingOpen)history.replaceState(null,'',location.pathname+'#list');
@@ -426,7 +432,7 @@ $('#lOut').onclick=()=>sb.auth.signOut();
 let entered=false;
 async function onSession(session){
   user=session?session.user:null;
-  if(!user){entered=false;items=[];if(channel){sb.removeChannel(channel);channel=null;}showLogin('email');return;}
+  if(!user){entered=false;items=[];if(channel){sb.removeChannel(channel);channel=null;}if(presence){sb.removeChannel(presence);presence=null;}showLogin('email');return;}
   if(entered)return;
   const {data:ok,error}=await sb.rpc('is_member');
   if(error){console.error(error);showLogin('email');toast('אין חיבור לשרת – נסו שוב');return;}
@@ -436,7 +442,7 @@ async function onSession(session){
   enter();
 }
 function showLogin(step){$$('.view').forEach(s=>s.hidden=s.id!=='v-login');$('#fab').hidden=true;loginStep(step);}
-function enter(){entered=true;saveProfile();setupPush();sb.rpc('is_manager').then(({data})=>{isManager=data===true;$('#dashBtn').hidden=!isManager;});renderHello();history.replaceState({v:'list'},'','#list');show('list');load().then(openPending);live();}
+function enter(){entered=true;saveProfile();setupPush();joinPresence();sb.rpc('is_manager').then(({data})=>{isManager=data===true;$('#dashBtn').hidden=!isManager;});renderHello();history.replaceState({v:'list'},'','#list');show('list');load().then(openPending);live();}
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>onSession(session),0);});
 
 /* ---------- list ---------- */
@@ -568,6 +574,31 @@ function renderDetail(){
 }
 $('#dEdit').onclick=()=>open('form',cur);
 
+/* ---------- who is online (shift view) ---------- */
+let presence=null,online=new Set(),team=[];
+/* everyone announces themselves while the app is open; the socket drops when the phone sleeps */
+function joinPresence(){
+  if(presence)sb.removeChannel(presence);
+  presence=sb.channel('team-online',{config:{presence:{key:user.id}}});
+  presence.on('presence',{event:'sync'},()=>{online=new Set(Object.keys(presence.presenceState()));if(!$('#v-dash').hidden)renderDash();})
+    .subscribe(st=>{if(st==='SUBSCRIBED')presence.track({name:rep,at:Date.now()});});
+}
+function heartbeat(){if(entered&&user&&rep&&!document.hidden)sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',user.id).then(()=>{});}
+setInterval(heartbeat,120000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!entered)return;heartbeat();if(presence)presence.track({name:rep,at:Date.now()});});
+async function loadTeam(){const {data,error}=await sb.from('profiles').select('id,name,email,last_seen').order('name');if(!error)team=data||[];return team;}
+function status(pr){
+  if(online.has(pr.id))return {c:'on',t:'מחובר/ת עכשיו',r:0};
+  const t=pr.last_seen?Date.parse(pr.last_seen):0;
+  if(t&&iso(new Date(t))===today())return {c:'today',t:'פעיל/ה '+ago(t),r:1};
+  return {c:'',t:t?'נראה/תה '+fmtTime(t):'עדיין לא נכנס/ה',r:2};
+}
+const loadOf=pr=>items.filter(x=>x.status!=='done'&&(x.assignedTo===pr.id||(!x.assignedTo&&x.claimedBy&&x.claimedBy===pr.name))).length;
+function teamRows(list,assignFor){
+  return list.map(pr=>({pr,st:status(pr),n:loadOf(pr)})).sort((a,b)=>a.st.r-b.st.r||a.n-b.n||a.pr.name.localeCompare(b.pr.name,'he')).map(({pr,st,n})=>
+    `<${assignFor?'button':'div'} class="row${assignFor&&assignFor.assignedTo===pr.id?' on':''}"${assignFor?` type="button" data-u="${pr.id}" data-n="${esc(pr.name)}"`:''}><span class="dot ${st.c}"></span><span class="mid"><b>${esc(pr.name)}</b><small>${st.t}</small></span><span class="load${n?' busy':''}">${n} בטיפול</span></${assignFor?'button':'div'}>`).join('');
+}
+
 /* ---------- dashboard (managers) ---------- */
 let isManager=false,period='today';
 const PLABEL={today:'היום',week:'ב-7 הימים',month:'ב-30 יום'};
@@ -576,6 +607,9 @@ function since(){const d=new Date();d.setHours(0,0,0,0);if(period==='week')d.set
 const kind=a=>a==='נפתחה החלפה'?'open':a==='התחיל/ה טיפול'?'start':a.startsWith('ניסיון שיחה')?'noans':a.startsWith('הנתב הותקן')?'done':a.startsWith('המועד')?'move':'other';
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);if(m<1)return 'עכשיו';if(m<60)return 'לפני '+m+' דק׳';const h=Math.round(m/60);if(h<24)return 'לפני '+h+' שע׳';return fmtTime(t);};
 function renderDash(){
+  const on=team.filter(pr=>online.has(pr.id)).length;
+  $('#dTeamN').textContent=team.length?'· '+on+' מחוברים':'';
+  $('#dTeam').innerHTML=team.length?'<div>'+teamRows(team)+'</div>':'<div class="dempty">נציגים יופיעו כאן אחרי שייכנסו לאפליקציה</div>';
   $$('#dPeriod .tab').forEach(t=>t.classList.toggle('on',t.dataset.p===period));
   const t0=since(),open=items.filter(x=>x.status!=='done');
   const late=open.filter(x=>dayDiff(x.date)<0),dueToday=open.filter(x=>dayDiff(x.date)===0),noOwner=open.filter(x=>dayDiff(x.date)<=0&&!x.claimedBy);
@@ -610,15 +644,14 @@ function renderDash(){
 $$('#dPeriod .tab').forEach(t=>t.onclick=()=>{period=t.dataset.p;renderDash();});
 $('#v-dash').addEventListener('click',e=>{const r=e.target.closest('.row[data-id]');if(r&&items.some(i=>i.id===r.dataset.id))open('detail',r.dataset.id);});
 /* keep "x minutes ago" fresh while the dashboard is open */
-setInterval(()=>{if(!$('#v-dash').hidden&&!document.hidden)renderDash();},60000);
+setInterval(()=>{if(!$('#v-dash').hidden&&!document.hidden)loadTeam().then(renderDash);},60000);
 
 /* ---------- assigning (managers) ---------- */
 function notify(type,id){sb.functions.invoke('Notify',{body:{type,id}}).then(({error})=>{if(error)console.warn('notify',error);});}
 async function assignSheet(x){
-  const {data,error}=await sb.from('profiles').select('id,name,email').order('name');if(error)return fail(error);
-  const reps=data||[];
+  const reps=await loadTeam();
   sheet(`<h3>שיוך ${esc(x.name.split(' ')[0])} לנציג</h3><p>הנציג יקבל התראה לטלפון.</p>
-    <div class="card reps" style="max-height:50vh;overflow-y:auto">${reps.length?reps.map(r=>`<button class="row${x.assignedTo===r.id?' on':''}" type="button" data-u="${r.id}" data-n="${esc(r.name)}"><span class="av" style="background:${avColor(r.name)}">${esc(initials(r.name))}</span><span class="mid"><b>${esc(r.name)}</b><small class="ltr">${esc(r.email)}</small></span></button>`).join(''):'<div class="dempty">עדיין אין נציגים ברשימה. נציג מופיע כאן אחרי שנכנס לאפליקציה.</div>'}</div>
+    <div class="card reps" style="max-height:50vh;overflow-y:auto">${reps.length?teamRows(reps,x):'<div class="dempty">עדיין אין נציגים ברשימה. נציג מופיע כאן אחרי שנכנס לאפליקציה.</div>'}</div>
     <button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
     $('#sN').onclick=closeSheet;
     $$('#sheet [data-u]').forEach(b=>b.onclick=async()=>{const u=b.dataset.u,n=b.dataset.n;closeSheet();
@@ -677,7 +710,7 @@ function show(v,id){
   if(v==='list')renderList();
   if(v==='detail'){cur=id;renderDetail();}
   if(v==='form')fillForm(id?items.find(i=>i.id===id):null);
-  if(v==='dash')renderDash();
+  if(v==='dash'){renderDash();loadTeam().then(renderDash);}
   if(v==='settings'){$('#iRep').value=rep;$('#sEmail').textContent=user?user.email:'';}
   window.scrollTo(0,0);
 }

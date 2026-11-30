@@ -18,6 +18,9 @@ drop policy if exists "own row update" on public.profiles;
 create policy "own row update" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 grant select, insert, update on public.profiles to authenticated;
 
+-- When each rep last had the app open (the app updates it every couple of minutes while open).
+alter table public.profiles add column if not exists last_seen timestamptz;
+
 -- The rep a client belongs to (set by a manager, or by a rep taking it themselves).
 alter table public.replacements add column if not exists assigned_to uuid references public.profiles (id) on delete set null;
 

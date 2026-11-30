@@ -243,6 +243,18 @@ button.row:active{background:var(--card2)}
 .dot.today{background:var(--warn)}
 .load{font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;flex:none}
 .load.busy{color:var(--acc);font-weight:600}
+.shift{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 10px 10px 14px;margin:-6px 0 20px}
+.shift .sd{width:10px;height:10px;border-radius:50%;background:var(--line2);flex:none;margin-inline-start:2px}
+.shift.on{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.shift.on .sd{background:var(--ok);box-shadow:0 0 0 4px var(--okSoft)}
+.shift.stale{border-color:color-mix(in srgb,var(--warn) 50%,var(--line))}
+.shift.stale .sd{background:var(--warn);box-shadow:0 0 0 4px var(--warnSoft)}
+.shift .st{flex:1;min-width:0;line-height:1.3}
+.shift .st b{display:block;font-size:14.5px;font-weight:600}
+.shift .st small{display:block;font-size:12.5px;color:var(--mute)}
+.shift .btn{width:auto;height:38px;padding:0 14px;font-size:14px;border-radius:10px;flex:none}
+.dur{font-weight:600;color:var(--fg);direction:ltr;unicode-bidi:isolate}
+.tbl td .btn{width:auto;height:30px;padding:0 10px;font-size:12.5px;border-radius:8px;display:inline-flex}
 .note{font-size:12.5px;color:var(--mute);text-align:center;margin-top:18px}
 @media (prefers-reduced-motion:reduce){.neon i,.sheet,.toast{transition:none}}
 @media (hover:hover){.it:hover,button.row:hover,button.kv:hover{background:var(--card2)}.ib:hover{background:var(--card2)}}
@@ -281,6 +293,7 @@ button.row:active{background:var(--card2)}
     <button class="ib" id="dashBtn" data-nav="dash" type="button" aria-label="לוח בקרה" hidden><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
     <button class="ib" data-nav="settings" type="button" aria-label="הגדרות"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
+  <div class="shift" id="shiftBar" hidden></div>
   <div class="today">
     <p class="tq" id="tq"></p>
     <div class="neon" role="progressbar" aria-label="התקדמות היום" id="tBar"><i id="tProg"></i></div>
@@ -340,6 +353,7 @@ button.row:active{background:var(--card2)}
   <div class="tabs" id="dPeriod"><button class="tab on" data-p="today" type="button">היום</button><button class="tab" data-p="week" type="button">7 ימים</button><button class="tab" data-p="month" type="button">30 יום</button></div>
   <div class="card"><h3>הצוות <em class="h3n" id="dTeamN"></em></h3><div id="dTeam"></div></div>
   <div class="kpis" id="dKpi"></div>
+  <div class="card"><h3>משמרות <em class="h3n" id="dShiftN"></em></h3><div id="dShifts"></div></div>
   <div class="dgrid">
     <div class="card"><h3>ביצועי נציגים</h3><div id="dReps"></div></div>
     <div class="card"><h3>מה נשאר לטפל <em class="h3n" id="dLeftN"></em></h3><div id="dLeft"></div></div>
@@ -358,6 +372,7 @@ button.row:active{background:var(--card2)}
     <div class="kv"><span>אנדרואיד</span><b>תפריט ⋮ בכרום ← ״הוספה למסך הבית״</b></div>
     <div class="kv"><span>אייפון</span><b>כפתור השיתוף בספארי ← ״הוסף למסך הבית״</b></div>
   </div>
+  <div class="card"><h3>המשמרות שלי <em class="h3n" id="myShiftsN"></em></h3><div id="myShifts"></div></div>
   <div class="card"><h3>התראות</h3><div class="kv"><span>מצב</span><b id="nState">…</b></div>
     <div class="nacts"><button class="btn sm" id="nOn" type="button" hidden>הפעלת התראות</button><button class="btn ghost sm" id="nTest" type="button" hidden>שליחת התראת בדיקה</button></div></div>
   <div class="card"><h3>החשבון שלך</h3><div class="kv"><span>אימייל</span><b class="ltr" id="sEmail"></b></div></div>
@@ -433,7 +448,10 @@ async function update(id,patch,a){const {data,error}=await sb.rpc('g1_update',{p
   if(error){fail(error);return null;}if(!data||!data.id){toast('ההחלפה כבר לא קיימת');items=items.filter(i=>i.id!==id);refresh();return null;}return upsert(data);}
 function live(){if(channel)sb.removeChannel(channel);
   channel=sb.channel('replacements').on('postgres_changes',{event:'*',schema:'public',table:'replacements'},p=>{
-    if(p.eventType==='DELETE'){items=items.filter(i=>i.id!==p.old.id);}else upsert(p.new);refresh();}).subscribe();}
+    if(p.eventType==='DELETE'){items=items.filter(i=>i.id!==p.old.id);}else upsert(p.new);refresh();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'shifts'},p=>{const r=p.new||p.old||{};
+      if(r.user_id===user.id)loadMyShift();if(isManager&&!$('#v-dash').hidden)loadTeam().then(renderDash);})
+    .subscribe();}
 /* redraw whatever is on screen (never the form, so typing isn't lost) */
 function refresh(){if(!$('#v-list').hidden)renderList();if(!$('#v-detail').hidden)renderDetail();if(!$('#v-dash').hidden)renderDash();}
 
@@ -484,7 +502,7 @@ async function onSession(session){
   enter();
 }
 function showLogin(step){document.body.classList.add('auth');$$('.view').forEach(s=>s.hidden=s.id!=='v-login');$('#fab').hidden=true;loginStep(step);}
-function enter(){entered=true;saveProfile();setupPush();joinPresence();sb.rpc('is_manager').then(({data})=>{isManager=data===true;$('#dashBtn').hidden=!isManager;});renderHello();history.replaceState({v:'list'},'','#list');show('list');load().then(openPending);live();}
+function enter(){entered=true;saveProfile();setupPush();joinPresence();loadMyShift();sb.rpc('is_manager').then(({data})=>{isManager=data===true;$('#dashBtn').hidden=!isManager;});renderHello();history.replaceState({v:'list'},'','#list');show('list');load().then(openPending);live();}
 sb.auth.onAuthStateChange((ev,session)=>{if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(()=>onSession(session),0);});
 
 /* ---------- list ---------- */
@@ -665,17 +683,104 @@ function joinPresence(){
 function heartbeat(){if(entered&&user&&rep&&!document.hidden)sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',user.id).then(()=>{});}
 setInterval(heartbeat,120000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!entered)return;heartbeat();if(presence)presence.track({name:rep,at:Date.now()});});
-async function loadTeam(){const {data,error}=await sb.from('profiles').select('id,name,email,last_seen').order('name');if(!error)team=data||[];return team;}
+async function loadTeam(){
+  const [{data,error},sh]=await Promise.all([sb.from('profiles').select('id,name,email,last_seen').order('name'),loadShifts()]);
+  if(!error)team=data||[];return team;}
 function status(pr){
-  if(online.has(pr.id))return {c:'on',t:'מחובר/ת עכשיו',r:0};
+  const sh=openShift(pr.id),on=online.has(pr.id);
+  if(sh)return {c:'on',t:'במשמרת מאז '+hm(sh.started_at)+(on?' · מחובר/ת':''),r:0};
+  if(on)return {c:'today',t:'מחובר/ת, לא במשמרת',r:1};
   const t=pr.last_seen?Date.parse(pr.last_seen):0;
-  if(t&&iso(new Date(t))===today())return {c:'today',t:'פעיל/ה '+ago(t),r:1};
-  return {c:'',t:t?'נראה/תה '+fmtTime(t):'עדיין לא נכנס/ה',r:2};
+  if(t&&iso(new Date(t))===today())return {c:'',t:'פעיל/ה '+ago(t)+' · לא במשמרת',r:2};
+  return {c:'',t:t?'נראה/תה '+fmtTime(t):'עדיין לא נכנס/ה',r:3};
 }
 const loadOf=pr=>items.filter(x=>x.status!=='done'&&(x.assignedTo===pr.id||(!x.assignedTo&&x.claimedBy&&x.claimedBy===pr.name))).length;
 function teamRows(list,assignFor){
   return list.map(pr=>({pr,st:status(pr),n:loadOf(pr)})).sort((a,b)=>a.st.r-b.st.r||a.n-b.n||a.pr.name.localeCompare(b.pr.name,'he')).map(({pr,st,n})=>
     `<${assignFor?'button':'div'} class="row${assignFor&&assignFor.assignedTo===pr.id?' on':''}"${assignFor?` type="button" data-u="${pr.id}" data-n="${esc(pr.name)}"`:''}><span class="dot ${st.c}"></span><span class="mid"><b>${esc(pr.name)}</b><small>${st.t}</small></span><span class="load${n?' busy':''}">${n} בטיפול</span></${assignFor?'button':'div'}>`).join('');
+}
+
+/* ---------- shifts ---------- */
+let myShift=null,shifts=[];
+const hm=t=>new Intl.DateTimeFormat('he-IL',{hour:'2-digit',minute:'2-digit'}).format(new Date(t));
+const mins=(a,b)=>Math.max(0,Math.round(((b?Date.parse(b):Date.now())-Date.parse(a))/6e4));
+const dur=m=>`<span class="dur">${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}</span>`;
+const range=(a,b)=>`<span class="ltr">${hm(a)}–${hm(b)}</span>`;
+const openShift=uid=>shifts.find(x=>x.user_id===uid&&!x.ended_at);
+async function loadMyShift(){
+  const {data,error}=await sb.from('shifts').select('*').eq('user_id',user.id).is('ended_at',null).order('started_at',{ascending:false}).limit(1);
+  if(error){console.warn('shift',error);$('#shiftBar').hidden=true;return;}
+  myShift=data&&data[0]||null;renderShift();
+}
+function renderShift(){
+  const el=$('#shiftBar');el.hidden=false;
+  if(!myShift){el.className='shift';el.innerHTML=`<span class="sd"></span><span class="st"><b>לא במשמרת</b><small>התחילו משמרת כדי שהמנהל/ת יראו שאתם זמינים</small></span><button class="btn" id="shStart" type="button">התחלת משמרת</button>`;
+    $('#shStart').onclick=startShift;return;}
+  const stale=iso(new Date(myShift.started_at))!==today();
+  el.className='shift '+(stale?'stale':'on');
+  el.innerHTML=stale
+    ?`<span class="sd"></span><span class="st"><b>משמרת פתוחה מ${fmtDay(iso(new Date(myShift.started_at)))}</b><small>התחילה ב-${hm(myShift.started_at)} ולא נסגרה</small></span><button class="btn ghost" id="shEnd" type="button">סגירת משמרת</button>`
+    :`<span class="sd"></span><span class="st"><b>במשמרת מאז ${hm(myShift.started_at)}</b><small>${dur(mins(myShift.started_at))} שעות</small></span><button class="btn ghost" id="shEnd" type="button">סיום משמרת</button>`;
+  $('#shEnd').onclick=()=>endShiftSheet(myShift,true);
+}
+setInterval(()=>{if(myShift&&!document.hidden&&!$('#v-list').hidden)renderShift();},30000);
+async function startShift(){
+  const b=$('#shStart');busy(b,true);
+  const {data,error}=await sb.from('shifts').insert({user_id:user.id,name:who()}).select().single();busy(b,false);
+  if(error){if(error.code==='23505')return loadMyShift();return fail(error);}
+  myShift=data;renderShift();toast('המשמרת התחילה ב-'+hm(data.started_at));
+  if(presence)presence.track({name:rep,at:Date.now(),shift:true});
+}
+/* own shift, or a manager closing someone else's. A shift left open from another day asks for the real end time. */
+function endShiftSheet(sh,own){
+  const startDay=iso(new Date(sh.started_at)),stale=startDay!==today();
+  const def=stale?(()=>{const d=new Date(Date.parse(sh.started_at)+9*3600e3),e=new Date(startDay+'T23:59');return hm(Math.min(d.getTime(),e.getTime()));})():'';
+  sheet(`<h3>${own?'לסיים את המשמרת?':'לסגור את המשמרת של '+esc(sh.name)+'?'}</h3>
+    <p>${stale?`המשמרת התחילה ב${fmtDay(startDay)} ב-${hm(sh.started_at)}. באיזו שעה היא הסתיימה?`:`התחילה ב-${hm(sh.started_at)} · ${dur(mins(sh.started_at))} שעות עד עכשיו`}</p>
+    ${stale?`<div class="fld"><input class="in" id="sEndT" type="time" value="${def}"><div class="msg">שעת הסיום חייבת להיות אחרי שעת ההתחלה</div></div>`:''}
+    <button class="btn" id="sY" type="button">${own?'סיום משמרת':'סגירת המשמרת'}</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
+    $('#sN').onclick=closeSheet;
+    $('#sY').onclick=async()=>{
+      let end=new Date();
+      if(stale){const t=$('#sEndT').value;end=new Date(startDay+'T'+(t||'23:59'));if(end<=new Date(sh.started_at)){$('#sEndT').closest('.fld').classList.add('err');return;}}
+      closeSheet();
+      const {error}=await sb.from('shifts').update({ended_at:end.toISOString(),...(own?{}:{ended_by:who()})}).eq('id',sh.id);
+      if(error)return fail(error);
+      toast(own?'המשמרת הסתיימה · '+Math.floor(mins(sh.started_at,end.toISOString())/60)+':'+String(mins(sh.started_at,end.toISOString())%60).padStart(2,'0')+' שעות':'המשמרת של '+sh.name+' נסגרה');
+      if(own){myShift=null;renderShift();if(presence)presence.track({name:rep,at:Date.now(),shift:false});}
+      if(isManager&&!$('#v-dash').hidden)loadTeam().then(renderDash);
+    };});
+}
+/* managers: every shift in the dashboard period, plus anything still running */
+async function loadShifts(){
+  if(!isManager){shifts=myShift?[myShift]:[];return shifts;}
+  const {data,error}=await sb.from('shifts').select('*').or(`ended_at.is.null,started_at.gte.${new Date(since()).toISOString()}`).order('started_at',{ascending:false});
+  if(!error)shifts=data||[];return shifts;
+}
+function renderShiftsCard(){
+  const t0=since(),byRep={};
+  shifts.forEach(x=>{(byRep[x.user_id]||(byRep[x.user_id]={name:x.name,n:0,m:0,open:null,first:null,last:null}));const r=byRep[x.user_id];
+    if(!x.ended_at)r.open=x;if(Date.parse(x.started_at)>=t0){r.n++;r.m+=mins(x.started_at,x.ended_at);}
+    if(!r.first||x.started_at<r.first)r.first=x.started_at;if(x.ended_at&&(!r.last||x.ended_at>r.last))r.last=x.ended_at;});
+  const p=team.find(t=>t.id);Object.keys(byRep).forEach(id=>{const pr=team.find(t=>t.id===id);if(pr)byRep[id].name=pr.name;});
+  const rows=Object.entries(byRep).sort((a,b)=>(b[1].open?1:0)-(a[1].open?1:0)||b[1].m-a[1].m);
+  const onNow=rows.filter(([,r])=>r.open).length;
+  $('#dShiftN').textContent=rows.length?'· '+onNow+' במשמרת כעת':'';
+  $('#dShifts').innerHTML=rows.length?`<div class="tblw"><table class="tbl"><thead><tr><th>נציג</th><th>${period==='today'?'היום':'משמרות'}</th><th>סה״כ שעות</th><th></th></tr></thead><tbody>${rows.map(([id,r])=>{
+      const today0=period==='today';
+      const span=r.open?`מאז ${hm(r.open.started_at)}`:(today0&&r.first&&r.last?range(r.first,r.last):r.n);
+      return `<tr><td>${esc(r.name)}<small>${r.open?'<span style="color:var(--ok)">במשמרת עכשיו</span>':'לא במשמרת'}</small></td><td>${span}</td><td>${dur(r.m)}</td><td>${r.open?`<button class="btn ghost" type="button" data-end="${r.open.id}">סגירה</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`
+    :`<div class="dempty">אין משמרות ${PLABEL[period]}</div>`;
+  $$('#dShifts [data-end]').forEach(b=>b.onclick=()=>{const sh=shifts.find(x=>x.id===b.dataset.end);if(sh)endShiftSheet(sh,sh.user_id===user.id);});
+}
+/* rep's own history, in settings */
+async function renderMyShifts(){
+  const {data,error}=await sb.from('shifts').select('*').eq('user_id',user.id).order('started_at',{ascending:false}).limit(14);
+  if(error){$('#myShifts').innerHTML='<div class="dempty">לא ניתן לטעון משמרות</div>';return;}
+  const list=data||[],wk=Date.now()-7*864e5,week=list.filter(x=>Date.parse(x.started_at)>=wk).reduce((m,x)=>m+mins(x.started_at,x.ended_at),0);
+  $('#myShiftsN').innerHTML=list.length?'· '+dur(week)+' שעות ב-7 הימים האחרונים':'';
+  $('#myShifts').innerHTML=list.length?'<div>'+list.map(x=>`<div class="row"><span class="mid"><b>${fmtDay(iso(new Date(x.started_at)))}</b><small>${x.ended_at?range(x.started_at,x.ended_at):'התחילה ב-'+hm(x.started_at)}</small></span><span class="load${x.ended_at?'':' busy'}">${x.ended_at?dur(mins(x.started_at,x.ended_at))+' שעות':'פעילה'}</span></div>`).join('')+'</div>'
+    :'<div class="dempty">עדיין אין משמרות. התחילו משמרת במסך הראשי.</div>';
 }
 
 /* ---------- dashboard (managers) ---------- */
@@ -686,6 +791,7 @@ function since(){const d=new Date();d.setHours(0,0,0,0);if(period==='week')d.set
 const kind=a=>a==='נפתחה החלפה'?'open':a==='התחיל/ה טיפול'?'start':a.startsWith('ניסיון שיחה')?'noans':a.startsWith('הנתב הותקן')?'done':a.startsWith('המועד')?'move':'other';
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);if(m<1)return 'עכשיו';if(m<60)return 'לפני '+m+' דק׳';const h=Math.round(m/60);if(h<24)return 'לפני '+h+' שע׳';return fmtTime(t);};
 function renderDash(){
+  renderShiftsCard();
   const on=team.filter(pr=>online.has(pr.id)).length;
   $('#dTeamN').textContent=team.length?'· '+on+' מחוברים':'';
   $('#dTeam').innerHTML=team.length?'<div>'+teamRows(team)+'</div>':'<div class="dempty">נציגים יופיעו כאן אחרי שייכנסו לאפליקציה</div>';
@@ -720,7 +826,7 @@ function renderDash(){
     `<button class="row" type="button" data-id="${e.x.id}"><span class="av" style="background:${avColor(e.by)}">${esc(initials(e.by))}</span><span class="mid"><b>${esc(e.by)} · ${esc(e.a)}</b><small>${esc(e.x.name)} · מנוי <span class="ltr">${esc(e.x.cid)}</span></small></span><time>${ago(e.t)}</time></button>`).join('')+'</div>'
     :`<div class="dempty">אין פעילות ${PLABEL[period]}</div>`;
 }
-$$('#dPeriod .tab').forEach(t=>t.onclick=()=>{period=t.dataset.p;renderDash();});
+$$('#dPeriod .tab').forEach(t=>t.onclick=()=>{period=t.dataset.p;renderDash();loadShifts().then(renderDash);});
 $('#v-dash').addEventListener('click',e=>{const r=e.target.closest('.row[data-id]');if(r&&items.some(i=>i.id===r.dataset.id))open('detail',r.dataset.id);});
 /* keep "x minutes ago" fresh while the dashboard is open */
 setInterval(()=>{if(!$('#v-dash').hidden&&!document.hidden)loadTeam().then(renderDash);},60000);
@@ -791,7 +897,7 @@ function show(v,id){
   if(v==='detail'){cur=id;renderDetail();}
   if(v==='form')fillForm(id?items.find(i=>i.id===id):null);
   if(v==='dash'){renderDash();loadTeam().then(renderDash);}
-  if(v==='settings'){$('#iRep').value=rep;$('#sEmail').textContent=user?user.email:'';}
+  if(v==='settings'){renderMyShifts();$('#iRep').value=rep;$('#sEmail').textContent=user?user.email:'';}
   window.scrollTo(0,0);
 }
 function open(v,id){history.pushState({v,id},'','#'+v);show(v,id);}

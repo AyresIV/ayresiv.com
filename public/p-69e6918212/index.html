@@ -321,7 +321,7 @@ button.row:active{background:var(--card2)}
       <div class="fld" data-f="cid"><label for="iCid">מספר מנוי</label><input class="in ltr" id="iCid" inputmode="numeric" maxlength="12" autocomplete="off" enterkeyhint="next"><div class="msg">יש להזין מספר מנוי</div></div>
     </div>
     <div class="fld" data-f="phone"><label for="iPhone">טלפון ליצירת קשר</label><input class="in ltr" id="iPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="off" placeholder="050-0000000"><div class="msg">מספר טלפון לא תקין</div></div>
-    <div class="fld" data-f="router"><label>סוג הנתב</label><div class="csub">נתבים</div><div class="chips" id="cRouter"></div><div class="csub">Mesh</div><div class="chips" id="cMesh"></div><div class="msg">יש לבחור סוג נתב</div></div>
+    <div class="fld" data-f="router"><label>הציוד <em>(נתב, Mesh או שניהם)</em></label><div class="csub">נתב</div><div class="chips" id="cRouter"></div><div class="csub">Mesh</div><div class="chips" id="cMesh"></div><div class="msg">יש לבחור נתב, Mesh או את שניהם</div></div>
     <div class="fld" data-f="method"><label>אופן קבלת הציוד</label><div class="chips" id="cMethod"></div><div class="msg">יש לבחור איך הלקוח מקבל את הציוד</div></div>
     <div class="fld" data-f="date"><label for="iDate">תאריך מסירה / החלפה</label>
       <div class="chips" id="cDate" style="margin-bottom:8px"><button class="chip" type="button" data-d="1">מחר</button><button class="chip" type="button" data-d="2">בעוד יומיים</button><button class="chip" type="button" data-d="7">בעוד שבוע</button></div>
@@ -580,17 +580,21 @@ $('#q').addEventListener('input',renderList);
 function claim(id){const x=items.find(i=>i.id===id);if(x&&!x.claimedBy)update(id,{claimed_by:who(),assigned_to:user.id},'התחיל/ה טיפול').then(refresh);}
 
 /* ---------- form ---------- */
-let editing=null,fRouter='',fReason='',fMethod='',fSlot='';
+let editing=null,fR='',fM='',fReason='',fMethod='',fSlot='';
+const equip=()=>[fR,fM].filter(Boolean).join(' + ');
 function renderMethod(){chips($('#cMethod'),METHODS,()=>fMethod,v=>{fMethod=v;if(v!==DELIVERY)fSlot='';renderSlot();});}
 function renderSlot(){const on=fMethod===DELIVERY;$('#slotFld').hidden=!on;if(on)slotChips($('#cSlot'),()=>fSlot,v=>fSlot=v);}
 /* router + mesh share one choice: picking in either group clears the other */
-function renderRouters(){const set=v=>{fRouter=v;renderRouters();};chips($('#cRouter'),ROUTERS,()=>fRouter,set);chips($('#cMesh'),MESH,()=>fRouter,set);}
+function pickChips(el,list,get,set){
+  el.innerHTML=list.map(v=>`<button class="chip${get()===v?' on':''}" type="button" aria-pressed="${get()===v}">${esc(v)}</button>`).join('');
+  [...el.children].forEach(b=>b.onclick=()=>{set(get()===b.textContent?'':b.textContent);el.closest('.fld').classList.remove('err');pickChips(el,list,get,set);});}
+function renderRouters(){pickChips($('#cRouter'),ROUTERS,()=>fR,v=>fR=v);pickChips($('#cMesh'),MESH,()=>fM,v=>fM=v);}
 function chips(el,list,get,set){el.innerHTML=list.map(v=>`<button class="chip${get()===v?' on':''}" type="button">${esc(v)}</button>`).join('');
   [...el.children].forEach(b=>b.onclick=()=>{set(get()===b.textContent&&el.id==='cReason'?'':b.textContent);el.closest('.fld').classList.remove('err');chips(el,list,get,set);});}
 function fillForm(x){
   editing=x?x.id:null;$('#fTitle').textContent=x?'עריכת החלפה':'החלפת נתב חדשה';$('#fSave').textContent=x?'שמירת שינויים':'שמירה';
   $('#iName').value=x?x.name:'';$('#iTz').value=x?x.tz:'';$('#iCid').value=x?x.cid:'';$('#iPhone').value=x?fmtPhone(x.phone):'';
-  $('#iDate').value=x?x.date:'';$('#iDate').min=x?'':today();$('#iNotes').value=x?x.notes:'';fRouter=x?x.router:'';fReason=x?x.reason:'';
+  $('#iDate').value=x?x.date:'';$('#iDate').min=x?'':today();$('#iNotes').value=x?x.notes:'';{const parts=x?x.router.split(' + '):[];fR=parts.find(v=>ROUTERS.includes(v))||'';fM=parts.find(v=>MESH.includes(v))||'';}fReason=x?x.reason:'';
   fMethod=x?x.method:'';fSlot=x?x.slot:'';renderMethod();renderSlot();
   renderRouters();chips($('#cReason'),REASONS,()=>fReason,v=>fReason=v);syncDateChips();
   $$('#f .fld').forEach(f=>f.classList.remove('err'));
@@ -603,10 +607,10 @@ $('#iTz').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/
 $('#iCid').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,''));
 $('#f').addEventListener('submit',async e=>{e.preventDefault();
   const v={name:$('#iName').value.trim(),tz:$('#iTz').value.trim(),cid:$('#iCid').value.trim(),phone:cleanPhone($('#iPhone').value),date:$('#iDate').value};
-  const bad=[];if(v.name.length<2)bad.push('name');if(!validTz(v.tz))bad.push('tz');if(!v.cid)bad.push('cid');if(!validPhone(v.phone))bad.push('phone');if(!fRouter)bad.push('router');if(!fMethod)bad.push('method');if(!v.date)bad.push('date');if(fMethod===DELIVERY&&!fSlot)bad.push('slot');
+  const bad=[];if(v.name.length<2)bad.push('name');if(!validTz(v.tz))bad.push('tz');if(!v.cid)bad.push('cid');if(!validPhone(v.phone))bad.push('phone');if(!equip())bad.push('router');if(!fMethod)bad.push('method');if(!v.date)bad.push('date');if(fMethod===DELIVERY&&!fSlot)bad.push('slot');
   $$('#f .fld').forEach(f=>f.classList.toggle('err',bad.includes(f.dataset.f)));
   if(bad.length){const f=$(`#f .fld[data-f="${bad[0]}"]`);f.scrollIntoView({block:'center',behavior:'smooth'});const i=f.querySelector('input');if(i)i.focus({preventScroll:true});return;}
-  v.tz=v.tz.padStart(9,'0');Object.assign(v,{router:fRouter,method:fMethod,slot:fMethod===DELIVERY?fSlot:'',reason:fReason,notes:$('#iNotes').value.trim()});
+  v.tz=v.tz.padStart(9,'0');Object.assign(v,{router:equip(),method:fMethod,slot:fMethod===DELIVERY?fSlot:'',reason:fReason,notes:$('#iNotes').value.trim()});
   const btn=$('#fSave');busy(btn,true);
   if(editing){const x=items.find(i=>i.id===editing);const moved=x&&x.date!==v.date;
     const r=await update(editing,v,moved?'המועד עודכן ל'+fmtFull(v.date):'הפרטים עודכנו');busy(btn,false);if(!r)return;back();toast('השינויים נשמרו');}
@@ -634,7 +638,7 @@ function renderDetail(){
     <button class="kv" type="button" data-copy="${esc(x.phone)}"><span>טלפון</span><b class="ltr">${esc(fmtPhone(x.phone))}</b>${COPY}</button>
   </div>
   <div class="card"><h3>הנתב</h3>
-    <div class="kv"><span>סוג הנתב</span><b>${esc(x.router)}</b></div>
+    <div class="kv"><span>ציוד</span><b>${esc(x.router)}</b></div>
     ${x.method?`<div class="kv"><span>אופן קבלה</span><b>${esc(x.method)}</b></div>`:''}
     <div class="kv"><span>מועד מסירה</span><b>${fmtFull(x.date)}</b></div>
     ${x.slot?`<div class="kv"><span>חלון זמן</span><b>${slotHtml(x.slot)}</b></div>`:''}

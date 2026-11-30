@@ -106,8 +106,6 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .pl{font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .pl::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9}
 .pl.ok{color:var(--ok)}.pl.warn{color:var(--warn)}.pl.bad{color:var(--bad)}.pl.acc{color:var(--acc)}
-.call{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);color:var(--ok);display:grid;place-items:center;flex:none;transition:background-color .15s}
-.call:active{background:var(--okSoft)}
 .empty{text-align:center;padding:52px 24px;color:var(--mute)}
 .empty b{display:block;color:var(--fg);font-size:17px;font-weight:600;margin-bottom:4px}
 .empty svg{width:40px;height:40px;margin-bottom:12px;stroke-width:1.5;color:var(--ok)}
@@ -571,11 +569,11 @@ function renderList(){
       if(q||done)pills.push(`<span class="pl">${fmtDay(x.date)}</span>`);
       return `<div class="it" role="button" tabindex="0" data-id="${x.id}">${twHtml(x)}
       <span class="mid"><b>${esc(x.name)}</b><small>${esc(x.router)} · מנוי <span class="ltr">${esc(x.cid)}</span></small>${pills.length?`<span class="pills">${pills.join('')}</span>`:''}</span>
-      ${x.status!=='done'?`<a class="call" href="tel:${cleanPhone(x.phone)}" data-call="${x.id}" aria-label="התקשרות ל${esc(x.name)}">${PHONE}</a>`:''}</div>`;}).join('')+'</div>';
+</div>`;}).join('')+'</div>';
   }
   $('#list').innerHTML=html;
 }
-$('#list').addEventListener('click',e=>{const c=e.target.closest('[data-call]');if(c){claim(c.dataset.call);return;}const it=e.target.closest('.it');if(it)open('detail',it.dataset.id);});
+$('#list').addEventListener('click',e=>{const it=e.target.closest('.it');if(it)open('detail',it.dataset.id);});
 $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'){const it=e.target.closest('.it');if(it)open('detail',it.dataset.id);}});
 $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;$('#q').value='';renderList();}));
 $('#q').addEventListener('input',renderList);
@@ -625,7 +623,7 @@ function renderDetail(){
   $('#detail').innerHTML=`
   <div class="hero"><span class="av" style="background:${avColor(x.name)}">${esc(initials(x.name))}</span><h2>${esc(x.name)}</h2><p class="hsub">${esc(x.router)} · מנוי <span class="ltr">${esc(x.cid)}</span>${x.slot?` · ${slotHtml(x.slot)}`:''}</p>
     <div class="pills"><span class="pl ${cls}">${st}${x.tries>1&&x.status==='noanswer'?' ×'+x.tries:''}</span>${late?`<span class="pl bad">${lateTxt(-dd)}</span>`:''}<span class="pl">${fmtDay(x.date)}</span></div>
-    ${x.status!=='done'?`<div class="acts"><a class="btn ok" href="tel:${esc(x.phone)}" id="dCall">${PHONE}התקשרות</a><button class="btn ghost" id="dDone" type="button">הנתב הותקן</button></div>`:''}
+    ${x.status!=='done'?`<div class="acts">${x.claimedBy?'':`<button class="btn" id="dTake" type="button">אני מטפל/ת</button>`}<button class="btn ${x.claimedBy?'ok':'ghost'}" id="dDone" type="button"${x.claimedBy?' style="grid-column:1/-1"':''}>הנתב הותקן</button></div>`:''}
   </div>
   ${x.status!=='done'&&x.claimedBy?`<div class="claim${mine?' mine':''}"><span>${mine?'את/ה מטפל/ת בלקוח הזה':'בטיפול של '+esc(x.claimedBy)}</span>${mine?`<button type="button" id="dRelease">שחרור</button>`:''}</div>`:''}
   ${x.status!=='done'&&isManager?`<button class="btn ghost sm" id="dAssign" type="button" style="margin-bottom:12px"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>${x.claimedBy?'שיוך לנציג אחר':'שיוך לנציג'}</button>`:''}
@@ -648,7 +646,7 @@ function renderDetail(){
   <button class="btn danger sm" id="dDel" type="button">מחיקת ההחלפה</button>`;
   const act=(btn,patch,a,msg)=>{busy(btn,true);update(x.id,patch,a).then(r=>{busy(btn,false);if(r){refresh();if(msg)toast(msg);}});};
   const on=(id,fn)=>{const b=$('#'+id);if(b)b.onclick=()=>fn(b);};
-  on('dCall',()=>{if(!x.claimedBy)update(x.id,{claimed_by:who(),assigned_to:user.id},'התחיל/ה טיפול').then(refresh);});
+  on('dTake',b=>act(b,{claimed_by:who(),assigned_to:user.id},'התחיל/ה טיפול','הלקוח אצלך'));
   on('dDone',()=>sheet(`<h3>הנתב הותקן?</h3><p>ההחלפה של ${esc(x.name)} תעבור לרשימת ״הושלמו״.</p><button class="btn ok" id="sY" type="button">כן, הותקן בהצלחה</button><button class="btn ghost" id="sN" type="button">ביטול</button>`,()=>{
     $('#sY').onclick=()=>{closeSheet();act(null,{status:'done',claimed_by:'',assigned_to:''},'הנתב הותקן עם הלקוח','מעולה! ההחלפה הושלמה');};$('#sN').onclick=closeSheet;}));
   on('dNo',b=>act(b,{status:'noanswer',tries_inc:1,...(x.claimedBy?{}:{claimed_by:who(),assigned_to:user.id})},'ניסיון שיחה – אין מענה'));
